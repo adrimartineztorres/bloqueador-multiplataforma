@@ -1,7 +1,8 @@
 name: Actualizar listas
 
 # Cada lunes baja EasyList y EasyPrivacy, regenera las reglas y, si cambian y los tests pasan,
-# abre una Pull Request para revisarla. No publica nada ni sube la versión.
+# sube una rama «listas/AAAA-MM-DD» y, si el repositorio lo permite, abre una Pull Request.
+# No publica nada ni sube la versión.
 on:
   schedule:
     - cron: '17 5 * * 1'
@@ -15,8 +16,8 @@ jobs:
   listas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Descarga las listas
@@ -33,7 +34,7 @@ jobs:
       - name: Tests
         if: steps.cambios.outputs.hay == 'si'
         run: node --test "tests/*.test.js"
-      - name: Abre la Pull Request
+      - name: Sube la rama con las listas nuevas
         if: steps.cambios.outputs.hay == 'si'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,5 +47,13 @@ jobs:
           git add -A
           git commit -m "Actualiza EasyList y EasyPrivacy ($versiones)"
           git push --force origin "$rama"
+          echo "rama=$rama" >> "$GITHUB_ENV"
+          echo "Listas nuevas en la rama \`$rama\` ($versiones). Compara: https://github.com/$GITHUB_REPOSITORY/compare/main...$rama" >> "$GITHUB_STEP_SUMMARY"
+      - name: Abre la Pull Request (si el repositorio permite que las acciones las creen)
+        if: steps.cambios.outputs.hay == 'si'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           gh pr create --base main --head "$rama" --title "Actualiza EasyList y EasyPrivacy" \
-            --body "Listas regeneradas con \`herramientas/convertir-lista.js\`. $versiones. Los tests pasan. Si todo va bien: fusiona, sube la versión en \`manifest.json\` y \`sponsor-api.js\`, y crea la etiqueta \`vX.Y.Z\` para publicar la Release."
+            --body "Listas regeneradas con \`herramientas/convertir-lista.js\`. Los tests pasan. Si todo va bien: fusiona, sube la versión en \`manifest.json\` y \`sponsor-api.js\`, y crea la etiqueta \`vX.Y.Z\` para publicar la Release."

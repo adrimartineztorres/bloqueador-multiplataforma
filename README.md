@@ -1,5 +1,7 @@
 # Bloqueador Multi-Plataforma (Manifest V3)
 
+[![Tests](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml/badge.svg)](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml)
+
 La extensión está en `extension-bloqueadora/`. Requiere Chrome 118 o superior (o un navegador Chromium equivalente).
 
 ## Cargarla en Chrome
@@ -85,6 +87,12 @@ Los datos van en `chrome.storage.session`: no hay historial, se reinician al nav
 ## Registro
 
 El popup muestra las últimas 200 anotaciones: anuncios de YouTube y Twitch, patrocinios saltados y dominios bloqueados. Los dominios solo se anotan con la extensión cargada descomprimida (Chrome no ofrece ese detalle a las extensiones instaladas desde la tienda). Requiere el permiso `declarativeNetRequestFeedback`, que Chrome describe como acceso al historial de navegación. Ese permiso también da la cifra **en esta página** de la ventana del icono: sin él dejaría de verse y habría que adaptar `popup/popup.js`.
+
+## Acciones de GitHub
+
+- **Tests** (`tests.yml`): se ejecutan los tests en cada subida y en cada Pull Request.
+- **Listas** (`listas.yml`): cada lunes baja EasyList y EasyPrivacy y regenera las reglas. Si hay cambios y los tests pasan, sube la rama `listas/AAAA-MM-DD` (y abre la Pull Request si en *Settings → Actions → General* está activado «Allow GitHub Actions to create and approve pull requests»). No publica nada: tú revisas, fusionas y subes la versión. Se puede lanzar a mano desde la pestaña *Actions*.
+- **Release** (`release.yml`): al subir una etiqueta `vX.Y.Z` que coincide con la versión del manifest, pasa los tests, genera el zip y publica la Release con él. Es la Release que lee el aviso de versión nueva. Ejemplo: `git tag v1.9.2 && git push origin v1.9.2`.
 
 ## Pruebas
 
