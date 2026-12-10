@@ -6,7 +6,7 @@ globalThis.importScripts?.('cosmetic/excepciones.js', 'cookies.js', 'pagina.js',
 
 const RULESETS = ['bloqueo', 'anuncios', 'privacidad'];
 const WEB = ['http://*/*', 'https://*/*'];
-const DEFAULTS = { network: true, youtube: true, twitch: true, sponsor: true, cookies: true };
+const DEFAULTS = { network: true, youtube: true, twitch: true, sponsor: true, cookies: true, avisos: true };
 
 const SCRIPTS = {
   youtube: {
@@ -125,14 +125,14 @@ async function applySettings() {
     });
   }
   const excludeMatches = paused.map(excludePattern);
-  // Ocultación de huecos: va con el interruptor de anuncios y rastreadores.
-  if (settings.network) {
+  // Ocultación de huecos (anuncios) y de avisos de cookies: cada una con su interruptor.
+  if (settings.network || settings.avisos) {
     const common = { matches: WEB, allFrames: true, world: 'ISOLATED', runAt: 'document_start' };
-    enabled.push(
-      // La hoja genérica es la pieza que más pesa: solo en el marco principal, no en cada iframe.
-      { id: 'ocultar', css: ['cosmetic/generico.css'], ...common, allFrames: false },
-      { id: 'sitios', js: ['content/ocultar.js'], ...common },
-    );
+    // Las hojas genéricas son lo que más pesa: solo en el marco principal, no en cada iframe.
+    if (settings.network) enabled.push({ id: 'ocultar', css: ['cosmetic/generico.css'], ...common, allFrames: false });
+    if (settings.avisos) enabled.push({ id: 'avisos', css: ['cosmetic/avisos.css'], ...common, allFrames: false });
+    // Trae los selectores propios de cada sitio de lo que esté activo.
+    enabled.push({ id: 'sitios', js: ['content/ocultar.js'], ...common });
   }
   const scripts = enabled.map((script) => {
     const excluded = script.id === 'ocultar'
@@ -243,12 +243,14 @@ async function setAllowed({ domain, site, allowed, tabId }) {
 }
 
 // Selectores propios de cada sitio: se leen una vez mientras viva el service worker.
-let siteRules = null;
+const siteRules = {};
+const loadSites = (file) => (siteRules[file] ||= fetch(chrome.runtime.getURL(file)).then((response) => response.json()));
 async function hideForSite({ url, tab, frameId }) {
-  siteRules ||= fetch(chrome.runtime.getURL('cosmetic/sitios.json')).then((response) => response.json());
-  const sites = await siteRules;
+  const settings = { ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings };
+  const files = [settings.network && 'cosmetic/sitios.json', settings.avisos && 'cosmetic/avisos-sitios.json'].filter(Boolean);
   const labels = new URL(url).hostname.split('.');
-  const selectors = labels.slice(0, -1).flatMap((_, index) => sites[labels.slice(index).join('.')] || []);
+  const lists = await Promise.all(files.map(loadSites));
+  const selectors = [...new Set(lists.flatMap((sites) => labels.slice(0, -1).flatMap((_, index) => sites[labels.slice(index).join('.')] || [])))];
   if (!selectors.length) return;
   await chrome.scripting.insertCSS({
     target: { tabId: tab.id, frameIds: [frameId] },

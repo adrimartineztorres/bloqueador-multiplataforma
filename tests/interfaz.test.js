@@ -277,7 +277,8 @@ test('cada interruptor se anuncia como tal, con su nombre y su explicación', ()
   const { ROOT } = require('./helpers');
   const html = fs.readFileSync(path.join(ROOT, 'popup', 'popup.html'), 'utf8');
   const inputs = html.match(/<input[^>]+type="checkbox"[^>]*>/g);
-  assert.strictEqual(inputs.length, 5);
+  assert.strictEqual(inputs.length, 6);
+  assert.ok(inputs.some((input) => /name="avisos"/.test(input)));
   for (const input of inputs) {
     assert.match(input, /role="switch"/);
     for (const [, ids] of input.matchAll(/aria-(?:labelledby|describedby)="([^"]+)"/g)) {

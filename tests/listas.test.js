@@ -115,14 +115,18 @@ function workspace(t, lists) {
 
 const EASYLIST = '[Adblock Plus 2.0]\n! Version: 202612080000\n||anuncio.com^\n##.banner\nuno.com##.lateral\n@@||limpio.com^$generichide\n';
 const EASYPRIVACY = '[Adblock Plus 2.0]\n! Version: 202612080001\n||rastreo.com^\n/pixel?$image\n';
+const COOKIES = '[Adblock Plus 2.0]\n! Version: 202612080002\n##.cookie-banner\nuno.com###consent\n||ignorada.com^\n';
 
 test('el conversor sin listas válidas no escribe nada', (t) => {
   const cases = [
     [{ easylist: EASYLIST }, /easyprivacy\.txt/],
     [{ easyprivacy: EASYPRIVACY }, /easylist\.txt/],
-    [{ easylist: EASYLIST, easyprivacy: '' }, /no es una lista Adblock/],
-    [{ easylist: '<!DOCTYPE html><html><body>Error</body></html>', easyprivacy: EASYPRIVACY }, /no es una lista Adblock/],
-    [{ easylist: EASYLIST, easyprivacy: '[Adblock Plus 2.0]\n! solo comentarios\n' }, /ninguna regla/],
+    [{ easylist: EASYLIST, easyprivacy: '', cookies: COOKIES }, /no es una lista Adblock/],
+    [{ easylist: '<!DOCTYPE html><html><body>Error</body></html>', easyprivacy: EASYPRIVACY, cookies: COOKIES }, /no es una lista Adblock/],
+    [{ easylist: EASYLIST, easyprivacy: '[Adblock Plus 2.0]\n! solo comentarios\n', cookies: COOKIES }, /ninguna regla/],
+    [{ easylist: EASYLIST, easyprivacy: EASYPRIVACY }, /cookies\.txt/],
+    [{ easylist: EASYLIST, easyprivacy: EASYPRIVACY, cookies: '<!DOCTYPE html><html></html>' }, /no es una lista Adblock/],
+    [{ easylist: EASYLIST, easyprivacy: EASYPRIVACY, cookies: '[Adblock Plus 2.0]\n||solo-red.com^\n' }, /ningún selector/],
   ];
   for (const [lists, message] of cases) {
     const { source, out } = workspace(t, lists);
@@ -133,19 +137,22 @@ test('el conversor sin listas válidas no escribe nada', (t) => {
 });
 
 test('el conversor con listas válidas escribe las reglas, la ocultación y el aviso', (t) => {
-  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: EASYPRIVACY });
+  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: EASYPRIVACY, cookies: COOKIES });
   t.mock.method(console, 'log', () => {});
   build(source, out);
   const read = (file) => fs.readFileSync(path.join(out, file), 'utf8');
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['cosmetic', 'rules']);
   assert.deepStrictEqual(fs.readdirSync(path.join(out, 'rules')).sort(), ['AVISO.txt', 'anuncios.json', 'privacidad.json']);
-  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'cosmetic')).sort(), ['excepciones.js', 'generico.css', 'sitios.json']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'cosmetic')).sort(), ['avisos-sitios.json', 'avisos.css', 'excepciones.js', 'generico.css', 'sitios.json']);
   assert.deepStrictEqual(JSON.parse(read('rules/anuncios.json')), convert(EASYLIST).rules);
   assert.deepStrictEqual(JSON.parse(read('rules/privacidad.json')), convert(EASYPRIVACY).rules);
   assert.strictEqual(read('cosmetic/generico.css'), '.banner{display:none!important}\n');
   assert.deepStrictEqual(JSON.parse(read('cosmetic/sitios.json')), { 'uno.com': ['.lateral'] });
   assert.strictEqual(read('cosmetic/excepciones.js'), 'self.NO_GENERIC = ["limpio.com"];\n');
-  assert.match(read('rules/AVISO.txt'), /Versiones: easylist 202612080000, easyprivacy 202612080001/);
+  // Los avisos de cookies solo se ocultan: sus reglas de red no se usan.
+  assert.strictEqual(read('cosmetic/avisos.css'), '.cookie-banner{display:none!important}\n');
+  assert.deepStrictEqual(JSON.parse(read('cosmetic/avisos-sitios.json')), { 'uno.com': ['#consent'] });
+  assert.match(read('rules/AVISO.txt'), /Versiones: easylist 202612080000, easyprivacy 202612080001, cookies 202612080002/);
 });
 
 function background({ store = {}, sites = {} } = {}) {
@@ -193,7 +200,7 @@ test('con la red activada enciende las tres listas y la ocultación; apagada, na
   assert.deepStrictEqual([...registered.get('ocultar').css], ['cosmetic/generico.css']);
   assert.deepStrictEqual([...registered.get('ocultar').excludeMatches], ['*://*.limpio.com/*']);
   assert.ok(registered.has('sitios'));
-  store.settings = { network: false };
+  store.settings = { network: false, avisos: false };
   listeners.changed({ settings: {} }, 'local');
   await tick();
   assert.strictEqual(rulesets.size, 0);
@@ -239,13 +246,13 @@ test('una excepción de un subdominio quita el selector del dominio padre y de s
 
 test('el conversor no escribe nada si las reglas no caben en Chrome', (t) => {
   const many = Array.from({ length: 30001 }, (_, i) => `/anuncio-${i}/*`).join('\n');
-  const { source, out } = workspace(t, { easylist: `[Adblock Plus 2.0]\n${many}\n`, easyprivacy: EASYPRIVACY });
+  const { source, out } = workspace(t, { easylist: `[Adblock Plus 2.0]\n${many}\n`, easyprivacy: EASYPRIVACY, cookies: COOKIES });
   assert.throws(() => build(source, out), /límite de Chrome/);
   assert.deepStrictEqual(fs.readdirSync(out), []);
 });
 
 test('un selector repetido en las dos listas se guarda una sola vez', (t) => {
-  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: `${EASYPRIVACY}uno.com##.lateral\n` });
+  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: `${EASYPRIVACY}uno.com##.lateral\n`, cookies: COOKIES });
   t.mock.method(console, 'log', () => {});
   build(source, out);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out, 'cosmetic/sitios.json'), 'utf8')), { 'uno.com': ['.lateral'] });

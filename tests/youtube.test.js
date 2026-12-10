@@ -27,7 +27,7 @@ function fakePlayer() {
 
 const posted = [];
 
-function page({ fetch, player } = {}) {
+function page({ fetch, player, doc } = {}) {
   const observers = [];
   const events = {};
   class MutationObserver {
@@ -54,6 +54,7 @@ function page({ fetch, player } = {}) {
       getElementById: (id) => (id === 'movie_player' && current ? current : null),
       createElement: () => ({}),
       documentElement: { appendChild() {} },
+      ...doc,
     },
   });
   const emit = (name) => (events[name] || []).forEach((fn) => fn());
@@ -192,4 +193,73 @@ test('navegar con el mismo reproductor no cuenta otra vez el anuncio ni lo resta
   assert.strictEqual(fake.video.playbackRate, 16);
   assert.deepStrictEqual(posted.slice(before), ['yt-skipped']);
   assert.strictEqual(observers.filter((o) => o.connected).length, 1);
+});
+
+// --- Aviso «los bloqueadores de anuncios no están permitidos» ---
+const ENFORCEMENT = { auxiliaryUi: { messageRenderers: { enforcementMessageViewModel: { text: 'aviso' }, otro: { ok: 1 } } } };
+
+test('quita el aviso de bloqueador de las respuestas, aunque no traigan anuncios, y deja lo demás', async () => {
+  const body = { videoDetails: { videoId: 'abc' }, ...structuredClone(ENFORCEMENT) };
+  const { context } = page({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
+  const data = await (await context.fetch(PLAYER_URL)).json();
+  assert.deepStrictEqual(data, { videoDetails: { videoId: 'abc' }, auxiliaryUi: { messageRenderers: { otro: { ok: 1 } } } });
+});
+
+test('quita el aviso también del ytInitialPlayerResponse de la primera carga', () => {
+  const { context } = page();
+  context.ytInitialPlayerResponse = structuredClone(ENFORCEMENT);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(context.ytInitialPlayerResponse)), { auxiliaryUi: { messageRenderers: { otro: { ok: 1 } } } });
+});
+
+function popupPage({ paused = true } = {}) {
+  const removed = [];
+  const dialog = { remove: () => removed.push('dialog') };
+  const message = { closest: (selector) => (selector === 'tp-yt-paper-dialog' ? dialog : null), remove: () => removed.push('message') };
+  const backdrop = { classList: { remove: (name) => removed.push('backdrop-' + name) } };
+  let played = 0;
+  const video = { paused, ended: false, play: () => { played += 1; return Promise.resolve(); } };
+  const state = { present: false };
+  const doc = {
+    querySelector: (selector) => {
+      if (selector === 'ytd-popup-container') return { id: 'popup' };
+      if (selector === 'ytd-enforcement-message-view-model') return state.present ? message : null;
+      if (selector === 'video') return video;
+      return null;
+    },
+    querySelectorAll: (selector) => (selector === 'tp-yt-iron-overlay-backdrop.opened' ? [backdrop] : []),
+    body: { style: { overflow: 'hidden' } },
+  };
+  const view = page({ doc });
+  view.emit('yt-navigate-finish'); // El contenedor de avisos existe cuando la página termina de cargar.
+  const watcher = view.observers.find((o) => o.target?.id === 'popup');
+  return { ...view, watcher, state, removed, video, played: () => played, doc };
+}
+
+test('vigila los avisos emergentes de YouTube con un observador propio, solo de altas y bajas de hijos', () => {
+  const { watcher } = popupPage();
+  assert.ok(watcher);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(watcher.options)), { childList: true, subtree: true });
+});
+
+test('si sale el aviso de bloqueador lo quita, libera el scroll y reanuda el vídeo', () => {
+  const { watcher, state, removed, played, doc } = popupPage();
+  state.present = true;
+  watcher.callback();
+  assert.deepStrictEqual(removed, ['dialog', 'backdrop-opened']);
+  assert.strictEqual(doc.body.style.overflow, '');
+  assert.strictEqual(played(), 1);
+});
+
+test('otros avisos emergentes no se tocan y el vídeo no se reanuda', () => {
+  const { watcher, removed, played } = popupPage();
+  watcher.callback();
+  assert.deepStrictEqual(removed, []);
+  assert.strictEqual(played(), 0);
+});
+
+test('un vídeo que no estaba en pausa no se vuelve a reproducir', () => {
+  const { watcher, state, played } = popupPage({ paused: false });
+  state.present = true;
+  watcher.callback();
+  assert.strictEqual(played(), 0);
 });

@@ -11,6 +11,11 @@ Este repositorio mezcla código propio con datos de terceros que tienen sus prop
   `extension-bloqueadora/cosmetic/excepciones.js`.
 - Esos archivos generados se distribuyen bajo la misma licencia (**CC BY-SA 3.0**), con atribución a los autores de EasyList. Se han omitido los filtros que Chrome no puede expresar y el formato se ha convertido.
 
+## Avisos de cookies: Easylist Cookie List
+- Origen: https://easylist.to/ — © The EasyList authors (lista publicada en https://secure.fanboy.co.nz/fanboy-cookiemonster.txt).
+- Licencia de la lista: **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/), según su cabecera. El repositorio de EasyList está además bajo GPLv3+ / CC BY-SA 3.0.
+- Se usa solo la parte de ocultación para generar `extension-bloqueadora/cosmetic/avisos.css` y `avisos-sitios.json` (obras derivadas, con atribución a los autores de EasyList). No se usan sus reglas de red.
+
 ## SponsorBlock
 - Origen: https://sponsor.ajay.app/ — base de datos de tramos de vídeo de SponsorBlock.
 - Licencia de los datos: **CC BY-NC-SA 4.0** (https://creativecommons.org/licenses/by-nc-sa/4.0/): atribución, **uso no comercial** y compartir igual.

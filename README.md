@@ -35,7 +35,19 @@ Viene activado: se puede apagar en el popup con **Saltar patrocinios** (recarga 
 - **Vídeos incrustados con lista:** si el vídeo incrustado lleva lista de reproducción (parámetro `list`, o `playlist` con otros vídeos), no se consultan ni se saltan patrocinios, porque no se sabe qué vídeo suena. Un `playlist` con el mismo vídeo (bucle) sí funciona.
 - **No incluye:** silenciar tramos, capítulos, «momento destacado», etiquetas de vídeo entero, lista blanca de canales, estadísticas ni nombre de usuario.
 
+## Avisos de cookies
+
+Con **Avisos de cookies** (encendido de inicio) se ocultan con CSS los banners de consentimiento que reconoce la [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, ver `rules/AVISO.txt`): selectores genéricos en `cosmetic/avisos.css` (solo en el marco principal) y propios de cada sitio en `cosmetic/avisos-sitios.json`, que se leen bajo demanda. Tiene su propio interruptor y funciona aunque apagues el bloqueo de anuncios; en un sitio en pausa no actúa.
+
+- **Solo oculta:** no pulsa «Rechazar» ni guarda tu respuesta. Sin tocar nada, la web no recibe consentimiento.
+- **No cubre los «muros de cookies» de pago** (`Aceptar y leer gratis` o `Suscribirme`) que usan, por ejemplo, El País, El Mundo o Xataka: esa lista no los oculta a propósito, porque la página queda inservible. Comprobado en Chrome 158.
+- Comprobado: con una página local, el selector genérico se oculta con el interruptor encendido y no con él apagado; el contenido normal no se toca. En Marca, con y sin el interruptor, la memoria fue la misma (930 y 929 MB en 11 procesos).
+
 ## Avisos antibloqueo
+
+**YouTube:** además de quitar los anuncios, se quita el mensaje «los bloqueadores de anuncios no están permitidos» (`enforcementMessageViewModel`) de las respuestas del reproductor. Si aun así llega a pintarse, se elimina el diálogo, se libera el scroll y se reanuda el vídeo que pausó. No se puede garantizar que YouTube no te detecte: es una carrera continua. Comprobado en Chrome 158 simulando el diálogo; el mensaje real no he podido provocarlo.
+
+**Resto de webs:**
 
 Se bloquea el sistema de mensajes de Google (`fundingchoicesmessages.google.com`) en todas las webs, con el interruptor **Anuncios y avisos**. Algunas webs usan ese sistema también para su aviso de cookies, que tampoco saldrá. Los avisos hechos con otro sistema no quedan cubiertos.
 
@@ -59,10 +71,10 @@ Con **Borrar cookies de rastreo** (encendido de inicio) las cookies de publicida
 
 ## Listas de bloqueo
 
-Además de `rules.json`, incluye [EasyList y EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, ver `rules/AVISO.txt`) y oculta los huecos de anuncios en las páginas. Para esto último pide acceso a todas las webs. Para actualizarlas, descarga `easylist.txt` y `easyprivacy.txt` en una carpeta y ejecuta:
+Además de `rules.json`, incluye [EasyList y EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, ver `rules/AVISO.txt`; `cookies.txt` sale de `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) y oculta los huecos de anuncios en las páginas. Para esto último pide acceso a todas las webs. Para actualizarlas, descarga `easylist.txt` y `easyprivacy.txt` en una carpeta y ejecuta:
 
 ```
-node herramientas/convertir-lista.js <carpeta>
+node herramientas/convertir-lista.js <carpeta con easylist.txt, easyprivacy.txt y cookies.txt>
 ```
 
 Sin carpeta muestra cómo usarlo. Si falta una lista o no es válida, avisa y no cambia ningún archivo.
