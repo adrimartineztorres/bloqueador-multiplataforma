@@ -1,0 +1,32 @@
+name: Release
+
+# Al subir una etiqueta «v1.2.3» se comprueban los tests, se genera el zip y se publica la Release.
+# La extensión descomprimida avisa de versiones nuevas leyendo la última Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: La etiqueta coincide con la versión del manifest
+        run: |
+          version=$(node -p "require('./extension-bloqueadora/manifest.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $version del manifest."
+            exit 1
+          fi
+      - run: node --test "tests/*.test.js"
+      - run: node herramientas/empaquetar.js
+      - name: Publica la Release con el zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" extension-bloqueadora.zip --title "${GITHUB_REF_NAME#v}" --generate-notes

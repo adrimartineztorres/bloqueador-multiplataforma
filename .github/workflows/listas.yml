@@ -1,0 +1,50 @@
+name: Actualizar listas
+
+# Cada lunes baja EasyList y EasyPrivacy, regenera las reglas y, si cambian y los tests pasan,
+# abre una Pull Request para revisarla. No publica nada ni sube la versión.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  listas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Descarga las listas
+        run: |
+          mkdir "$RUNNER_TEMP/listas"
+          curl -fsSL --retry 3 https://easylist.to/easylist/easylist.txt -o "$RUNNER_TEMP/listas/easylist.txt"
+          curl -fsSL --retry 3 https://easylist.to/easylist/easyprivacy.txt -o "$RUNNER_TEMP/listas/easyprivacy.txt"
+      - name: Regenera las reglas
+        run: node herramientas/convertir-lista.js "$RUNNER_TEMP/listas"
+      - name: ¿Ha cambiado algo?
+        id: cambios
+        run: |
+          if git diff --quiet; then echo "hay=no" >> "$GITHUB_OUTPUT"; else echo "hay=si" >> "$GITHUB_OUTPUT"; fi
+      - name: Tests
+        if: steps.cambios.outputs.hay == 'si'
+        run: node --test "tests/*.test.js"
+      - name: Abre la Pull Request
+        if: steps.cambios.outputs.hay == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rama="listas/$(date -u +%Y-%m-%d)"
+          versiones=$(grep '^Versiones:' extension-bloqueadora/rules/AVISO.txt)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$rama"
+          git add -A
+          git commit -m "Actualiza EasyList y EasyPrivacy ($versiones)"
+          git push --force origin "$rama"
+          gh pr create --base main --head "$rama" --title "Actualiza EasyList y EasyPrivacy" \
+            --body "Listas regeneradas con \`herramientas/convertir-lista.js\`. $versiones. Los tests pasan. Si todo va bien: fusiona, sube la versión en \`manifest.json\` y \`sponsor-api.js\`, y crea la etiqueta \`vX.Y.Z\` para publicar la Release."
