@@ -196,6 +196,17 @@ const RULES = { 'rules/anuncios.json': [
   { id: 11, condition: { regexFilter: '^https://x\\.com/' } },
 ] };
 
+test('labelOfRule: dominio si lo hay y si no, el trozo de dirección que bloquea la regla', () => {
+  const { context } = withPageLog();
+  assert.strictEqual(context.labelOfRule({ condition: { urlFilter: '||ads.example.com^' } }), 'ads.example.com');
+  assert.strictEqual(context.labelOfRule({ condition: { urlFilter: '&ev=PageView&' } }), 'patrón: &ev=PageView&');
+  assert.strictEqual(context.labelOfRule({ condition: { urlFilter: '|http://*.track/pixel^' } }), 'patrón: http://*.track/pixel');
+  assert.strictEqual(context.labelOfRule({ condition: { regexFilter: '^https://x\\.com/' } }), 'patrón: ^https://x\\.com/');
+  assert.strictEqual(context.labelOfRule({ condition: { urlFilter: '/' + 'a'.repeat(80) } }), 'patrón: /' + 'a'.repeat(39) + '…');
+  assert.strictEqual(context.labelOfRule({ condition: {} }), null);
+  assert.strictEqual(context.labelOfRule(undefined), null);
+});
+
 test('page-poll, sin depurador: cuenta las reglas que saltaron con el dominio de su regla', async () => {
   const matched = [
     { tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } },
@@ -208,7 +219,8 @@ test('page-poll, sin depurador: cuenta las reglas que saltaron con el dominio de
   assert.deepStrictEqual(await ask({ type: 'page-poll', tabId: 7 }), { ok: true });
   const record = await PageLog.read(7);
   assert.strictEqual(record.blocked['ads.example.com'].n, 2);
-  assert.strictEqual(record.blocked['otras reglas'].n, 1);
+  assert.strictEqual(record.blocked['patrón: ^https://x\\.com/'].n, 1);
+  assert.strictEqual(record.blocked['otras reglas'], undefined);
   assert.strictEqual(record.matchedUntil, 300);
 });
 

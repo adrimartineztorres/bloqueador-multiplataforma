@@ -47,7 +47,7 @@
     reset: (tabId, host) => serialize(() => chrome.storage.session.set({ [key(tabId)]: empty(host) })),
     remove: (tabId) => serialize(() => chrome.storage.session.remove(key(tabId))),
     addBlocked: (tabId, domain, type) => change(tabId, (record) => {
-      const name = hostOf(domain);
+      const name = /^patrón: /.test(domain) ? String(domain) : hostOf(domain);
       const entry = record.blocked[name] || { n: 0 };
       entry.n += 1;
       if (type) entry.type = type;

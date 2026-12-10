@@ -286,13 +286,24 @@ function domainOfRule(rule) {
   return match ? match[1] : null;
 }
 
+// Nombre que se muestra: el dominio y, si la regla no lo tiene, el trozo de dirección que bloquea.
+function labelOfRule(rule) {
+  const domain = domainOfRule(rule);
+  if (domain) return domain;
+  const condition = rule?.condition || {};
+  const raw = condition.urlFilter || condition.regexFilter || '';
+  const pattern = condition.urlFilter ? raw.replace(/^\|+|[|^*]+$/g, '') : raw;
+  if (!pattern) return null;
+  return 'patrón: ' + (pattern.length > 40 ? pattern.slice(0, 40) + '…' : pattern);
+}
+
 async function resolveRules(wanted) {
   const missing = wanted.filter(({ rulesetId, ruleId }) => RULE_FILES[rulesetId] && !ruleDomains.has(`${rulesetId}:${ruleId}`));
   for (const rulesetId of new Set(missing.map((item) => item.rulesetId))) {
     const rules = await (await fetch(chrome.runtime.getURL(RULE_FILES[rulesetId]))).json();
     const ids = new Set(missing.filter((item) => item.rulesetId === rulesetId).map((item) => item.ruleId));
     for (const rule of rules) {
-      if (ids.has(rule.id)) ruleDomains.set(`${rulesetId}:${rule.id}`, domainOfRule(rule));
+      if (ids.has(rule.id)) ruleDomains.set(`${rulesetId}:${rule.id}`, labelOfRule(rule));
     }
     // Una regla que no está en su archivo no se vuelve a buscar.
     for (const id of ids) if (!ruleDomains.has(`${rulesetId}:${id}`)) ruleDomains.set(`${rulesetId}:${id}`, null);

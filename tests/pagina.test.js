@@ -17,6 +17,13 @@ test('addBlocked suma por dominio y conserva el tipo', async () => {
   assert.strictEqual(record.blocked['doubleclick.net'].type, 'script');
 });
 
+test('addBlocked conserva entera una etiqueta «patrón: …» y no la recorta como un dominio', async () => {
+  const { PageLog } = setup();
+  await PageLog.addBlocked(7, 'patrón: /ads/banner?x=1');
+  const record = await PageLog.read(7);
+  assert.strictEqual(record.blocked['patrón: /ads/banner?x=1'].n, 1);
+});
+
 test('addBlocked sobre una pestaña sin registro lo crea sin sitio', async () => {
   const { PageLog } = setup();
   assert.strictEqual(await PageLog.read(7), null);
