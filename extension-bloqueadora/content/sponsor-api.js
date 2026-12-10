@@ -3,7 +3,7 @@
   'use strict';
 
   const SERVER = 'https://sponsor.ajay.app';
-  const USER_AGENT = 'BloqueadorMultiPlataforma/1.8.2';
+  const USER_AGENT = 'BloqueadorMultiPlataforma/1.9.0';
   const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 
   // `color` es el habitual de cada categoría en SponsorBlock.
