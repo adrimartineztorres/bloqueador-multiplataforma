@@ -9,7 +9,7 @@ function background(store = {}) {
   const reloaded = [];
   loadScript('background.js', {
     chrome: {
-      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
+      runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
       storage: { onChanged: on('changed'), local: {
         get: async (key) => (key in store ? { [key]: store[key] } : {}),
         set: async (values) => Object.assign(store, values),
@@ -31,7 +31,7 @@ function background(store = {}) {
     },
   });
   const start = async () => { listeners.installed(); await tick(); };
-  const send = async (message) => { listeners.message(message); await tick(); };
+  const send = async (message) => { listeners.message(message, { id: 'ext', url: 'chrome-extension://ext/panel/panel.html' }); await tick(); };
   return { store, dynamic, reloaded, listeners, start, send };
 }
 

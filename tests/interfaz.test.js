@@ -11,7 +11,7 @@ function background(store = {}) {
   const reloaded = [];
   loadScript('background.js', {
     chrome: {
-      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
+      runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
       storage: { onChanged: on('changed'), local: {
         get: async (key) => (key in store ? { [key]: store[key] } : {}),
         set: async (values) => Object.assign(store, values),
@@ -33,7 +33,7 @@ function background(store = {}) {
     },
   });
   const pause = async (host, paused) => {
-    listeners.message({ type: 'pause', host, paused, tabId: 3 });
+    listeners.message({ type: 'pause', host, paused, tabId: 3 }, { id: 'ext', url: 'chrome-extension://ext/popup/popup.html' });
     await tick();
   };
   return { store, dynamic, registered, reloaded, pause };

@@ -53,10 +53,10 @@ Se bloquea el sistema de mensajes de Google (`fundingchoicesmessages.google.com`
 
 ## Privacidad en las direcciones y las cabeceras
 
-Con «Anuncios y rastreadores» activado (y salvo en los sitios en pausa):
+Con «Anuncios y avisos» activado (y salvo en los sitios en pausa):
 
 - **Enlaces limpios:** al abrir una página se quitan de la dirección los parámetros de rastreo (`utm_*`, `fbclid`, `gclid`, `msclkid`…). La lista está en `background.js` (`TRACKING_PARAMS`).
-- **«No me rastrees»:** todas las peticiones llevan la cabecera `Sec-GPC: 1` (Global Privacy Control).
+- **«No me rastrees»:** las peticiones llevan la cabecera `Sec-GPC: 1` (Global Privacy Control), salvo las que cubre una de las 1 365 excepciones de EasyList: ahí Chrome da prioridad a la excepción (según la documentación de la API; no lo he probado). Lo mismo pasa con la limpieza de parámetros.
 - **Permitir en esta página:** junto a cada dominio bloqueado del panel hay un botón «Permitir» que lo deja pasar solo en ese sitio y recarga la pestaña; los permitidos salen arriba con «Quitar». Máximo 100. No se puede permitir una fila «patrón: …».
 
 Comprobado en Chrome 158 real: los parámetros se quitan, un servidor local recibe `Sec-GPC: 1`, las direcciones sin parámetros no entran en bucle y el permiso solo afecta al sitio elegido. Los parámetros no se quitan con una expresión regular porque la lista no cabe en los 2 KB que Chrome admite y rechazaría todas las reglas dinámicas, la pausa incluida.
@@ -85,14 +85,14 @@ Muestra el sitio actual, lo bloqueado **en esta página** (el mismo número que 
 
 ## Estadísticas en vivo
 
-En la ventana del icono, **Ver estadísticas en vivo** abre un panel lateral que se queda abierto mientras navegas: anuncios y rastreadores bloqueados por la red, actuaciones en YouTube y Twitch, patrocinios saltados y los 10 dominios más bloqueados. **Poner a cero** reinicia los totales. Anuncios, rastreadores y dominios, igual que en el registro, solo se cuentan con la extensión cargada descomprimida. Las cifras de YouTube y Twitch son veces que actuó, no número de anuncios.
+En la ventana del icono, **Estadísticas** abre un panel lateral que se queda abierto mientras navegas: anuncios y rastreadores bloqueados por la red, actuaciones en YouTube y Twitch, patrocinios saltados y los 10 dominios más bloqueados. **Poner a cero** reinicia los totales. Anuncios, rastreadores y dominios, igual que en el registro, solo se cuentan con la extensión cargada descomprimida. Las cifras de YouTube y Twitch son veces que actuó, no número de anuncios.
 
 ### En esta página
 
 Arriba del panel lateral, **En esta página** muestra el sitio de la pestaña activa y dos listas con scroll propio, que se actualizan solas y siguen a la pestaña que mires:
 
-- **Scripts y peticiones bloqueados:** dominio y número de veces. Con la extensión cargada descomprimida sale también el tipo (script, imagen…). Instalada desde la tienda, Chrome solo dice qué regla saltó: el dominio se deduce de la regla, no hay tipo fiable y las reglas sin dominio salen con el trozo de dirección que bloquean, por ejemplo «patrón: /pixelcounter.». Medido en Chrome 158: de las reglas de anuncios y privacidad, entre el 62 % y el 65 % dan un dominio; el resto se basa en trozos de la dirección. Comprobado en un Chrome real simulando la versión de la tienda: en Marca, 10 coincidencias salieron como 7 entradas, dos de ellas «patrón: …». Además Chrome limita esa consulta a 20 cada 10 minutos (comprobado): el panel pregunta cada 35 s, así que esta lista va con retraso; si Chrome la rechaza, deja de preguntar, lo avisa y reintenta a los 5 minutos.
-- **Cookies borradas:** nombre y dominio, nunca el valor. Solo salen las que reconoce `cookies.js`. Una cookie de un tercero se atribuye a una página si su dominio coincide con el sitio o con algo bloqueado en ella; si no, se borra igual pero no sale en ninguna lista. El barrido al instalar no se anota.
+- **Scripts y peticiones bloqueados:** dominio y número de veces. Con la extensión cargada descomprimida sale también el tipo (script, imagen…). Instalada desde la tienda, Chrome solo dice qué regla saltó: el dominio se deduce de la regla, no hay tipo fiable y las reglas sin dominio salen con el trozo de dirección que bloquean, por ejemplo «patrón: /pixelcounter.». Hay 15 reglas por lista que agrupan de 2 a decenas de miles de dominios (la 1266 de anuncios tiene 48 762): Chrome no dice cuál saltó, así que salen como «grupo de N dominios» y no tienen botón «Permitir». Medido: de las reglas de anuncios y privacidad, entre el 62 % y el 65 % dan un dominio; el resto son trozos de dirección o grupos. Comprobado en un Chrome real simulando la versión de la tienda: en Marca, 10 coincidencias salieron como 7 entradas, dos de ellas «patrón: …». Además Chrome limita esa consulta a 20 cada 10 minutos (comprobado): el panel pregunta cada 35 s, así que esta lista va con retraso; si Chrome la rechaza, deja de preguntar, lo avisa y reintenta a los 5 minutos.
+- **Cookies borradas:** nombre y dominio, nunca el valor. Solo salen las que reconoce `cookies.js`. Una cookie de un tercero se atribuye a una página si su dominio coincide con el sitio o con algo bloqueado en ella; si no, se borra igual pero no sale en ninguna lista. El barrido de las cookies que ya existían se hace al arrancar y cada vez que cambia un ajuste, una pausa o un permiso, y no se anota.
 
 Los datos van en `chrome.storage.session`: no hay historial, se reinician al navegar a otra dirección (una recarga con la misma dirección no los reinicia), se borran al cerrar la pestaña o el navegador y solo guardan dominios, nunca direcciones. Los totales de antes están debajo, plegados en **Totales**.
 
@@ -121,6 +121,8 @@ node --test "tests/*.test.js"
 - **Twitch:** al pasar al flujo alternativo y volver puede haber un pequeño salto.
 - **Twitch:** la espera del flujo limpio tiene un tope de unos 4 s; si vence, se recortan los anuncios de la lista original.
 - **Patrocinios en vídeos incrustados:** si la web que incrusta el vídeo lo cambia por otro con la API del reproductor, sin cambiar la dirección, no está cubierto: se pueden aplicar los tramos del vídeo anterior.
+- **Panel «En esta página» en la versión instalada:** la consulta de Chrome (20 cada 10 minutos) es común a toda la extensión, no a cada panel. Con el panel abierto en dos ventanas, o abriéndolo y cerrándolo varias veces, se pasa del límite y se queda 5 minutos con el aviso.
+- **Incógnito:** si permites la extensión en incógnito, el registro y los totales guardan el sitio y la hora de los bloqueos de esas pestañas, sin límite de tiempo, como en las demás. Pulsa «Borrar» en el registro si no lo quieres.
 - YouTube y Twitch cambian a menudo. Si algo cambia, el código deja pasar la respuesta original y habrá que actualizar claves, selectores o marcadores.
 - Con EasyList y EasyPrivacy dentro, las listas solo se actualizan al regenerarlas (ver más abajo). Se omiten los filtros que Chrome no puede expresar: ventanas emergentes, expresiones regulares, sustituciones y selectores avanzados.
 

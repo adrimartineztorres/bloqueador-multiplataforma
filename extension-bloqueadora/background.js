@@ -50,7 +50,12 @@ const TRACKING_PARAMS = [
 const ALL_TYPES = ['main_frame', 'sub_frame', 'script', 'image', 'stylesheet', 'xmlhttprequest', 'ping', 'media', 'font', 'object', 'websocket', 'other'];
 const excludePattern = (host) => (/^[\d.]+$|^\[/.test(host) ? `*://${host}/*` : `*://*.${host}/*`);
 // Un patrón mal formado haría fallar el registro de todos los scripts a la vez.
-const isDomain = (host) => typeof host === 'string' && host.split('.').every(Boolean);
+const LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const DOMAIN = new RegExp(`^(?:${LABEL}\\.)*${LABEL}$`, 'i');
+const IPV6 = /^\[[0-9a-f:.]+\]$/i;
+const isDomain = (host) => typeof host === 'string' && host.length <= 253 && (DOMAIN.test(host) || IPV6.test(host));
+// Sitio tal como se guarda: sin punto final y en minúsculas.
+const normalize = (host) => trimDot(host).toLowerCase();
 // La pausa de un dominio cubre también sus subdominios.
 const covers = (host, item) => host === item || host.endsWith(`.${item}`);
 // «marca.com.» y «marca.com» son el mismo sitio.
@@ -221,10 +226,24 @@ function apply() {
 
 // Se recarga la pestaña cuando la pausa ya está aplicada. Al reanudar se quitan
 // también los dominios padre: si no, el subdominio seguiría en pausa.
-async function setPaused({ host: rawHost, paused, tabId }) {
-  const host = trimDot(rawHost);
+// Los cambios de pausa y de permisos leen, modifican y escriben: de uno en uno, o dos seguidos se pisan.
+let editQueue = Promise.resolve();
+const serial = (job) => {
+  const next = editQueue.then(job, job);
+  editQueue = next.catch(() => {});
+  return next;
+};
+
+function setPaused(message) {
+  return serial(() => changePaused(message));
+}
+
+async function changePaused({ host: rawHost, paused, tabId }) {
+  if (typeof rawHost !== 'string') return;
+  const host = normalize(rawHost);
+  if (!isDomain(host)) return;
   const stored = await chrome.storage.local.get('paused');
-  const others = (stored.paused || []).map(trimDot).filter((item) => (paused ? item !== host : !covers(host, item)));
+  const others = (stored.paused || []).map(normalize).filter((item) => (paused ? item !== host : !covers(host, item)));
   await chrome.storage.local.set({ paused: paused ? [...others, host] : others });
   await apply();
   // Desde la lista de sitios en pausa puede no haber pestaña que recargar.
@@ -232,8 +251,15 @@ async function setPaused({ host: rawHost, paused, tabId }) {
 }
 
 // «Permitir este dominio en este sitio»: una excepción del usuario, no una pausa de todo el sitio.
-async function setAllowed({ domain, site, allowed, tabId }) {
-  if (!isDomain(domain) || !isDomain(site) || /[^a-z0-9.-]/i.test(domain + site)) return;
+function setAllowed(message) {
+  return serial(() => changeAllowed(message));
+}
+
+async function changeAllowed({ domain: rawDomain, site: rawSite, allowed, tabId }) {
+  if (typeof rawDomain !== 'string' || typeof rawSite !== 'string') return;
+  const domain = normalize(rawDomain);
+  const site = normalize(rawSite);
+  if (!isDomain(domain) || !isDomain(site) || /[^a-z0-9.-]/.test(domain + site)) return;
   const list = (await chrome.storage.local.get('allowed')).allowed || [];
   const others = list.filter((item) => !(item.domain === domain && item.site === site));
   if (allowed && others.length >= ALLOW_LIMIT) return;
@@ -338,7 +364,8 @@ const ruleDomains = new Map();
 
 function domainOfRule(rule) {
   const condition = rule?.condition || {};
-  if (condition.requestDomains?.length) return condition.requestDomains[0];
+  // Una regla con varios dominios no dice cuál saltó: no se da el primero como si lo fuera.
+  if (condition.requestDomains?.length === 1) return condition.requestDomains[0];
   const match = /^\|\|((?:[a-z0-9-]+\.)+[a-z0-9-]+)/i.exec(condition.urlFilter || '');
   return match ? match[1] : null;
 }
@@ -348,6 +375,7 @@ function labelOfRule(rule) {
   const domain = domainOfRule(rule);
   if (domain) return domain;
   const condition = rule?.condition || {};
+  if (condition.requestDomains?.length > 1) return `grupo de ${condition.requestDomains.length} dominios`;
   const raw = condition.urlFilter || condition.regexFilter || '';
   const pattern = condition.urlFilter ? raw.replace(/^\|+|[|^*]+$/g, '') : raw;
   if (!pattern) return null;
@@ -397,13 +425,21 @@ async function pollOnce(tabId) {
   }
 }
 
+// Solo el popup y el panel dan órdenes. Un content script vive dentro de las páginas web: si una
+// página lo compromete, no debe poder pausar sitios, crear excepciones ni pedir consultas.
+// sender.url lo pone el navegador: en un content script es la dirección de la web, no la de la extensión.
+const fromOwnPage = (sender) => sender?.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`);
+const ORDERS = ['page-poll', 'allow', 'pause', 'check-update'];
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (ORDERS.includes(message?.type) && !fromOwnPage(sender)) return false;
   if (message?.type === 'page-poll') {
     pollMatched(message.tabId).then((ok) => sendResponse({ ok }));
     return true;
   }
   if (message?.type === 'cosmetic') hideForSite(sender).catch((error) => console.warn('Bloqueador:', error));
-  if (message?.type === 'log') record(message.kind, message.detail);
+  // Los bloqueos de red los anota la propia extensión; por mensaje solo llegan avisos de YouTube, Twitch y patrocinios.
+  if (message?.type === 'log' && message.kind !== 'network') record(message.kind, message.detail);
   if (message?.type === 'check-update') checkUpdate();
   if (message?.type === 'allow') setAllowed(message).catch((error) => console.warn('Bloqueador:', error));
   if (message?.type === 'pause') setPaused(message).catch((error) => console.warn('Bloqueador:', error));

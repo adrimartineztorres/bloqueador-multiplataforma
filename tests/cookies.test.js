@@ -22,7 +22,7 @@ function setup(store = {}, jar = [], cookies = {}, tabs = []) {
   const reloaded = [];
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const chrome = {
-    runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
+    runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
     storage: {
       onChanged: on('changed'),
       local: {
@@ -151,7 +151,7 @@ test('un borrado que falla no impide borrar las siguientes', async () => {
 
 test('al pausar recarga la pestaña sin esperar al barrido de cookies', async () => {
   const { listeners, reloaded } = setup({}, [], { getAll: () => new Promise(() => {}) });
-  listeners.message({ type: 'pause', host: 'ejemplo.com', paused: true, tabId: 7 });
+  listeners.message({ type: 'pause', host: 'ejemplo.com', paused: true, tabId: 7 }, { id: 'ext', url: 'chrome-extension://ext/popup/popup.html' });
   await tick();
   assert.deepStrictEqual(reloaded, [7]);
 });

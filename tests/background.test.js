@@ -3,6 +3,8 @@ const assert = require('node:assert');
 const { loadScript, tick } = require('./helpers');
 const { fakeSession } = require('./fake-session');
 
+const OWN = { id: 'ext', url: 'chrome-extension://ext/popup/popup.html' }; // Remitente: el popup o el panel.
+
 function fakeChrome(initial = {}) {
   const store = { ...initial };
   const registered = new Map();
@@ -12,7 +14,7 @@ function fakeChrome(initial = {}) {
   return {
     store, registered, rulesets, listeners,
     chrome: {
-      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message'), getURL: (path) => path },
+      runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message'), getURL: (path) => path },
       tabs: { onUpdated: on('tabUpdated'), onRemoved: on('tabRemoved') },
       storage: {
         onChanged: on('changed'),
@@ -104,10 +106,10 @@ test('al pausar un sitio acabado en punto se guarda sin el punto y no se duplica
   const fake = fakeChrome({ paused: ['ejemplo.com'] });
   fake.chrome.tabs = { reload: async () => {} };
   loadScript('background.js', { chrome: fake.chrome });
-  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: true, tabId: 1 });
+  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: true, tabId: 1 }, OWN);
   await tick();
   assert.deepStrictEqual([...fake.store.paused], ['ejemplo.com']);
-  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: false, tabId: 1 });
+  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: false, tabId: 1 }, OWN);
   await tick();
   assert.deepStrictEqual([...fake.store.paused], []);
 });
@@ -150,7 +152,7 @@ function withPageLog({ debug = false, matched = [], rules = {} } = {}) {
   // Si el mensaje no se atiende, la prueba falla en medio segundo en vez de colgarse.
   const ask = (message) => Promise.race([
     // Se copia la respuesta: nace en el contexto aislado del script y no es del mismo reino.
-    new Promise((resolve) => { fake.listeners.message(message, {}, (answer) => resolve(JSON.parse(JSON.stringify(answer)))); }),
+    new Promise((resolve) => { fake.listeners.message(message, OWN, (answer) => resolve(JSON.parse(JSON.stringify(answer)))); }),
     new Promise((resolve) => setTimeout(() => resolve('sin respuesta'), 500)),
   ]);
   return { ...fake, context, debugListeners, fetched, ask, PageLog: context.PageLog };
@@ -332,7 +334,7 @@ test('busca versión nueva al instalar, al arrancar y cuando el popup lo pide', 
   loadScript('background.js', { chrome: fake.chrome, Actualizar: { check: async () => { calls += 1; } } });
   fake.listeners.installed();
   fake.listeners.startup();
-  fake.listeners.message({ type: 'check-update' });
+  fake.listeners.message({ type: 'check-update' }, OWN);
   await tick();
   assert.strictEqual(calls, 3);
 });
@@ -408,4 +410,12 @@ test('con el bloqueo de anuncios apagado solo se aplican los selectores de aviso
   const { inserted, run } = cosmetic({ settings: { network: false }, sites: { 'uno.com': ['.a'] }, banners: { 'uno.com': ['#cookies'] } });
   await run('https://uno.com/');
   assert.strictEqual(inserted[0].css, '#cookies{display:none!important}');
+});
+
+// --- Hallazgo 3: una regla con muchos dominios no es de un dominio ---
+test('una regla que agrupa varios dominios no da el primero como si fuera el bloqueado', () => {
+  const { context } = withPageLog();
+  assert.strictEqual(context.domainOfRule({ condition: { requestDomains: ['a.com', 'b.com'] } }), null);
+  assert.strictEqual(context.labelOfRule({ condition: { requestDomains: ['a.com', 'b.com', 'c.com'] } }), 'grupo de 3 dominios');
+  assert.strictEqual(context.labelOfRule({ condition: { requestDomains: ['a.com'] } }), 'a.com');
 });

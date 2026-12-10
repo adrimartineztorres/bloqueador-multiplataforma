@@ -267,9 +267,11 @@
 (async () => {
   const link = document.getElementById('update');
   if (!link) return;
+  // Solo se enlaza a la página del proyecto: lo guardado en el almacenamiento no es de fiar.
+  const PAGE = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/';
   function show(update) {
-    link.hidden = !update;
-    if (!update) return;
+    link.hidden = !(update && String(update.url || '').startsWith(PAGE));
+    if (link.hidden) return;
     link.textContent = `Hay una versión nueva: ${update.version}`;
     link.href = update.url;
   }

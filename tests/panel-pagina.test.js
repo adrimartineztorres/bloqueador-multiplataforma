@@ -237,3 +237,11 @@ test('aunque no se haya bloqueado nada se ven los permitidos, para poder quitarl
   await tick();
   assert.strictEqual(view.nodes['allowed-box'].hidden, false);
 });
+
+test('solo los nombres que son un dominio llevan «Permitir»: ni los grupos, ni «otras reglas», ni los patrones', async () => {
+  const names = ['a.com', 'grupo de 48762 dominios', 'otras reglas', 'patrón: /ads/x', '203.0.113.7'];
+  const view = pagePanel({ record: record(Object.fromEntries(names.map((name) => [name, { n: 1 }]))) });
+  await tick();
+  const withButton = view.nodes['blocked-list'].children.filter((row) => row.find((n) => n.tag === 'button')).map((row) => row.children[0].textContent);
+  assert.deepStrictEqual(withButton.sort(), ['203.0.113.7', 'a.com']);
+});

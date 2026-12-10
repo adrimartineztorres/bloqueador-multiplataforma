@@ -131,7 +131,7 @@ test('reanudar desde la lista no intenta recargar si no hay pestaña', async () 
   const store = { paused: ['otro.es'] };
   loadScript('background.js', {
     chrome: {
-      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
+      runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
       storage: { onChanged: on('changed'), local: {
         get: async (key) => (key in store ? { [key]: store[key] } : {}),
         set: async (values) => Object.assign(store, values),
@@ -149,7 +149,7 @@ test('reanudar desde la lista no intenta recargar si no hay pestaña', async () 
       tabs: { reload: async (id) => reloaded.push(id) },
     },
   });
-  listeners.message({ type: 'pause', host: 'otro.es', paused: false });
+  listeners.message({ type: 'pause', host: 'otro.es', paused: false }, { id: 'ext', url: 'chrome-extension://ext/popup/popup.html' });
   await tick();
   assert.deepStrictEqual([...store.paused], []);
   assert.deepStrictEqual(reloaded, []);
@@ -171,5 +171,15 @@ test('el popup pide comprobar si hay versión nueva y muestra el aviso con su en
 test('con un aviso ya guardado se ve nada más abrir el popup', async () => {
   const update = { version: '2.0.0', url: 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v2.0.0' };
   const { nodes } = await popup(['update'], { update });
+  assert.strictEqual(nodes.update.hidden, false);
+});
+
+test('el aviso de versión solo se pinta si el enlace es del repositorio del proyecto', async () => {
+  const repo = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v2.0.0';
+  for (const url of ['https://phishing.example/descarga', 'javascript:alert(1)', 'https://github.com/otro/repo/releases', undefined]) {
+    const { nodes } = await popup(['update'], { update: { version: '99.0', url } });
+    assert.strictEqual(nodes.update.hidden, true, String(url));
+  }
+  const { nodes } = await popup(['update'], { update: { version: '2.0.0', url: repo } });
   assert.strictEqual(nodes.update.hidden, false);
 });
