@@ -127,7 +127,7 @@ node --test "tests/*.test.js"
 ## Antes de publicar en la Chrome Web Store
 
 - Regenerar `extension-bloqueadora.zip` justo antes de subirlo, con `node herramientas/empaquetar.js`. El zip actual puede no coincidir con la carpeta.
-- Los borradores de descripción, justificación de permisos y declaración de privacidad están en `docs/chrome-web-store.md`. Faltan las capturas y publicar la declaración en una dirección pública.
+- Los borradores de descripción, justificación de permisos y declaración de privacidad están en `docs/chrome-web-store.md` (carpeta local, no está en el repositorio). Faltan las capturas y publicar la declaración en una dirección pública.
 - Decidir si se mantiene `declarativeNetRequestFeedback`. No solo sirve al registro: también da la cifra **en esta página** (ver «Registro»).
 - Justificar ante la revisión que en Twitch el código del worker de la propia página se copia detrás de la intercepción. No se usa `eval` ni se descarga código de terceros, pero un revisor puede preguntar.
 - Los iconos (escudo con barra) se generan con `node herramientas/generar-iconos.js`.
