@@ -7,6 +7,7 @@
   const POLL_MS = 35000;
   const RETRY_MS = 300000;
   const byId = (id) => document.getElementById(id);
+  const DOMAIN_NAME = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i;
   const hasDebug = Boolean(chrome.declarativeNetRequest?.onRuleMatchedDebug);
   let tab = null;
   let timer = null;
@@ -83,8 +84,8 @@
     if (!blocked.length && !cookies.length) return say('Todavía no se ha bloqueado nada en esta página.');
     show(byId('page-note'), false);
     fill(byId('blocked-list'), 'blocked-title', 'Scripts y peticiones bloqueados', blocked.map(([name, { n, type }]) => row(name, type, n,
-      // Un patrón de dirección no es un dominio: no se puede permitir por nombre.
-      name.startsWith('patrón: ') ? null : action('Permitir', `Permitir ${name} en ${host}`, host, name, true))), 'Nada bloqueado en la red en esta página.');
+      // Solo un nombre que es un dominio se puede permitir: un patrón, un grupo o «otras reglas» no.
+      DOMAIN_NAME.test(name) ? action('Permitir', `Permitir ${name} en ${host}`, host, name, true) : null)), 'Nada bloqueado en la red en esta página.');
     fill(byId('cookies-list'), 'cookies-title', 'Cookies borradas', cookies.map(({ name, domain, n }) => row(name, domain, n)), 'Ninguna cookie borrada en esta página.');
     show(byId('page-lists'), true);
   }

@@ -26,7 +26,8 @@ globalThis.Actualizar = (() => {
     const current = chrome.runtime.getManifest().version;
     const { update, updateCheckedAt = 0 } = await chrome.storage.local.get(['update', 'updateCheckedAt']);
     // Un aviso viejo se borra en cuanto ya se tiene esa versión.
-    if (update && !isNewer(update.version, current)) await chrome.storage.local.remove('update');
+    // Un aviso viejo, o con un enlace que no es del proyecto, se borra enseguida.
+    if (update && (!isNewer(update.version, current) || !String(update.url || '').startsWith(PAGE))) await chrome.storage.local.remove('update');
     if (Date.now() - updateCheckedAt < DAY) return;
     await chrome.storage.local.set({ updateCheckedAt: Date.now() });
     try {

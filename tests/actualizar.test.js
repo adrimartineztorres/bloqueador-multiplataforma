@@ -92,3 +92,11 @@ test('ignora respuestas raras: etiqueta que no es versión, enlace de otro sitio
   await Actualizar.check();
   assert.strictEqual(store.update, undefined);
 });
+
+test('un aviso guardado con un enlace ajeno se borra al momento, sin esperar al día siguiente', async () => {
+  const now = 1_000_000_000_000;
+  const { Actualizar, store, fetched } = setup({ now, store: { updateCheckedAt: now - 1000, update: { version: '99.0', url: 'https://phishing.example/' } } });
+  await Actualizar.check();
+  assert.strictEqual(store.update, undefined);
+  assert.deepStrictEqual(fetched, []);
+});
