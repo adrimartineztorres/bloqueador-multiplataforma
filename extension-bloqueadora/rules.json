@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": [
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+        "adnxs.com", "adsrvr.org", "amazon-adsystem.com", "criteo.com", "criteo.net",
+        "taboola.com", "outbrain.com", "pubmatic.com", "rubiconproject.com", "openx.net",
+        "casalemedia.com", "smartadserver.com", "advertising.com", "adform.net", "bidswitch.net",
+        "3lift.com", "sharethrough.com", "media.net", "adcolony.com", "applovin.com",
+        "moatads.com", "adsafeprotected.com", "yieldmo.com", "gumgum.com", "teads.tv", "mgid.com",
+        "revcontent.com", "zedo.com"
+      ],
+      "resourceTypes": ["sub_frame", "script", "image", "stylesheet", "xmlhttprequest", "ping", "media", "font", "object", "websocket", "other"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": [
+        "google-analytics.com", "googletagmanager.com", "googletagservices.com", "scorecardresearch.com",
+        "quantserve.com", "hotjar.com", "mixpanel.com", "api.segment.io", "cdn.segment.com",
+        "fullstory.com", "mouseflow.com", "crazyegg.com", "chartbeat.com", "chartbeat.net",
+        "clarity.ms", "demdex.net", "omtrdc.net", "bluekai.com", "krxd.net", "agkn.com",
+        "rlcdn.com", "mathtag.com", "bat.bing.com", "analytics.tiktok.com", "connect.facebook.net",
+        "analytics.twitter.com", "ads-twitter.com", "mc.yandex.ru", "amplitude.com", "branch.io",
+        "appsflyer.com", "adjust.com"
+      ],
+      "domainType": "thirdParty",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest", "ping", "websocket", "other"]
+    }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": [
+        "popads.net", "popcash.net", "propellerads.com", "propellerclick.com", "adsterra.com",
+        "exoclick.com", "juicyads.com", "trafficjunky.net", "hilltopads.net", "clickadu.com",
+        "onclickads.net", "adcash.com", "coinhive.com", "crypto-loot.com"
+      ],
+      "resourceTypes": ["main_frame", "sub_frame", "script", "image", "xmlhttprequest", "ping", "media", "websocket", "other"]
+    }
+  },
+  {
+    "id": 4,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||youtube.com/pagead/",
+      "resourceTypes": ["sub_frame", "script", "image", "xmlhttprequest", "ping", "other"]
+    }
+  },
+  {
+    "id": 5,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||youtube.com/api/stats/ads",
+      "resourceTypes": ["image", "xmlhttprequest", "ping", "other"]
+    }
+  },
+  {
+    "id": 6,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "urlFilter": "||youtube.com/ptracking",
+      "resourceTypes": ["image", "xmlhttprequest", "ping", "other"]
+    }
+  },
+  {
+    "id": 7,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": ["fundingchoicesmessages.google.com"],
+      "resourceTypes": ["sub_frame", "script", "xmlhttprequest"]
+    }
+  }
+]

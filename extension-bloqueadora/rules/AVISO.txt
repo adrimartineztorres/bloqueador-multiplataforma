@@ -1,0 +1,5 @@
+Las reglas de anuncios.json, privacidad.json y la carpeta cosmetic/ se generan a partir de
+EasyList y EasyPrivacy, (c) The EasyList authors, https://easylist.to/
+Licencia CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+Se han convertido al formato de Chrome y se han omitido los filtros que no se pueden expresar.
+Versiones: easylist 202612082153, easyprivacy 202612082153

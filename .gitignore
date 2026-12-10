@@ -1,0 +1,5 @@
+.azabache/
+.superpowers/
+*.zip
+node_modules/
+_metadata/

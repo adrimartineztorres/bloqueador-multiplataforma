@@ -1,0 +1,252 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { ROOT, loadScript, tick } = require('./helpers');
+const { convert, build } = require('../herramientas/convertir-lista');
+
+const run = (...lines) => convert(['[Adblock Plus 2.0]', '! comentario', ...lines].join('\n'));
+const only = (line) => {
+  const { rules } = run(line);
+  assert.strictEqual(rules.length, 1, line);
+  return rules[0];
+};
+
+test('agrupa los dominios sueltos en una sola regla por tipo de opciones', () => {
+  const { rules } = run('||a.com^', '||b.net^', '||c.com^$third-party', '||d.com^$third-party');
+  assert.deepStrictEqual(rules.map((r) => [r.condition.requestDomains, r.condition.domainType]), [
+    [['a.com', 'b.net'], undefined],
+    [['c.com', 'd.com'], 'thirdParty'],
+  ]);
+  assert.deepStrictEqual(rules.map((r) => r.id), [1, 2]);
+});
+
+test('traduce patrones, tipos, tercero y dominios de origen', () => {
+  const rule = only('/banner/ads/*$script,~third-party,domain=uno.com|~sub.uno.com');
+  assert.deepStrictEqual(rule, {
+    id: 1,
+    priority: 1,
+    action: { type: 'block' },
+    condition: {
+      urlFilter: '/banner/ads/*',
+      resourceTypes: ['script'],
+      domainType: 'firstParty',
+      initiatorDomains: ['uno.com'],
+      excludedInitiatorDomains: ['sub.uno.com'],
+    },
+  });
+  assert.deepStrictEqual(only('/pixel?$~image,subdocument').condition.resourceTypes, ['sub_frame']);
+  assert.deepStrictEqual(only('/pixel?$~image').condition.excludedResourceTypes, ['image', 'main_frame']);
+});
+
+test('un bloqueo con solo tipos excluidos no cierra la página entera; una excepción, igual que antes', () => {
+  assert.deepStrictEqual(only('.br/ads/$~image').condition.excludedResourceTypes, ['image', 'main_frame']);
+  assert.deepStrictEqual(only('/pixel?$~document,~image').condition.excludedResourceTypes, ['main_frame', 'image']);
+  const allow = only('@@||ok.com/ads.js$~script');
+  assert.strictEqual(allow.action.type, 'allow');
+  assert.deepStrictEqual(allow.condition.excludedResourceTypes, ['script']);
+});
+
+test('las excepciones permiten, con más prioridad; las de documento, la página entera', () => {
+  assert.deepStrictEqual([only('@@||ok.com/ads.js').action.type, only('@@||ok.com/ads.js').priority], ['allow', 2]);
+  assert.ok(only('@@||ok.com/ads.js').id > 1000000); // Para no contarlas como bloqueo.
+  const page = only('@@||banco.com^$document');
+  assert.deepStrictEqual([page.action.type, page.priority], ['allowAllRequests', 3]);
+  assert.deepStrictEqual(page.condition.resourceTypes, ['main_frame', 'sub_frame']);
+});
+
+test('descarta lo que Chrome no puede expresar en vez de bloquear de más', () => {
+  const { rules } = run(
+    '/ads[0-9]+/', '||a.com^$popup', '||b.com^$csp=script-src', '||c.com^$redirect=noop.js',
+    '||d.com^$domain=google.*', '||ñ.com/x', '||*ads', 'x$badfilter', '||e.com^$desconocida',
+  );
+  assert.deepStrictEqual(rules, []);
+  // popup acompañado de otro tipo conserva ese tipo.
+  assert.deepStrictEqual(only('||f.com^$popup,script').condition.resourceTypes, ['script']);
+});
+
+test('separa las reglas de ocultar: genéricas, por sitio y excepciones', () => {
+  const result = run(
+    '##.anuncio', '##.banner', '##.perdonado', 'uno.com#@#.perdonado',
+    'uno.com,dos.com##.lateral', '~tres.com##.raro', 'cuatro.*##.raro2',
+    'uno.com#?#div:-abp-has(.x)', '##div:-abp-contains(a)', '##.mala{color:red}',
+    '@@||limpio.com^$generichide', '@@||nada.com^$elemhide',
+  );
+  assert.deepStrictEqual(result.generic, ['.anuncio', '.banner']);
+  assert.deepStrictEqual(result.sites, { 'uno.com': ['.lateral'], 'dos.com': ['.lateral'] });
+  assert.deepStrictEqual(result.noGeneric, ['limpio.com', 'nada.com']);
+  assert.deepStrictEqual(result.rules, []);
+});
+
+test('las excepciones de ocultar solo aceptan dominios bien formados', () => {
+  assert.deepStrictEqual(run('@@||music.amazon.^$generichide').noGeneric, []);
+  assert.deepStrictEqual(run('@@||music.amazon.^$generichide', '@@||music.amazon.es^$generichide').noGeneric, ['music.amazon.es']);
+});
+
+test('los archivos generados están dentro de los límites de Chrome y no tocan el vídeo', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  let total = 0;
+  for (const { id, path: file } of manifest.declarative_net_request.rule_resources) {
+    const rules = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    assert.strictEqual(new Set(rules.map((r) => r.id)).size, rules.length, id);
+    total += rules.length;
+    for (const rule of rules.filter((r) => r.action.type === 'block')) {
+      for (const domain of rule.condition.requestDomains || []) {
+        assert.ok(!/^(youtube\.com|googlevideo\.com|twitch\.tv|ttvnw\.net|jtvnw\.net)$/.test(domain), domain);
+      }
+    }
+  }
+  assert.deepStrictEqual(manifest.declarative_net_request.rule_resources.map((r) => r.id), ['bloqueo', 'anuncios', 'privacidad']);
+  assert.ok(total > 1000 && total <= 30000, `reglas: ${total}`);
+});
+
+// Carpeta temporal con las listas de entrada y una salida vacía; se borra al acabar la prueba.
+function workspace(t, lists) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'convertir-lista-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const source = path.join(dir, 'listas');
+  const out = path.join(dir, 'salida');
+  fs.mkdirSync(source);
+  fs.mkdirSync(out);
+  for (const [name, text] of Object.entries(lists)) fs.writeFileSync(path.join(source, `${name}.txt`), text);
+  return { source, out };
+}
+
+const EASYLIST = '[Adblock Plus 2.0]\n! Version: 202612080000\n||anuncio.com^\n##.banner\nuno.com##.lateral\n@@||limpio.com^$generichide\n';
+const EASYPRIVACY = '[Adblock Plus 2.0]\n! Version: 202612080001\n||rastreo.com^\n/pixel?$image\n';
+
+test('el conversor sin listas válidas no escribe nada', (t) => {
+  const cases = [
+    [{ easylist: EASYLIST }, /easyprivacy\.txt/],
+    [{ easyprivacy: EASYPRIVACY }, /easylist\.txt/],
+    [{ easylist: EASYLIST, easyprivacy: '' }, /no es una lista Adblock/],
+    [{ easylist: '<!DOCTYPE html><html><body>Error</body></html>', easyprivacy: EASYPRIVACY }, /no es una lista Adblock/],
+    [{ easylist: EASYLIST, easyprivacy: '[Adblock Plus 2.0]\n! solo comentarios\n' }, /ninguna regla/],
+  ];
+  for (const [lists, message] of cases) {
+    const { source, out } = workspace(t, lists);
+    assert.throws(() => build(source, out), message);
+    assert.deepStrictEqual(fs.readdirSync(out), [], Object.keys(lists).join(', '));
+  }
+  assert.throws(() => build(undefined, os.tmpdir()), /^Error: Uso: /);
+});
+
+test('el conversor con listas válidas escribe las reglas, la ocultación y el aviso', (t) => {
+  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: EASYPRIVACY });
+  t.mock.method(console, 'log', () => {});
+  build(source, out);
+  const read = (file) => fs.readFileSync(path.join(out, file), 'utf8');
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['cosmetic', 'rules']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'rules')).sort(), ['AVISO.txt', 'anuncios.json', 'privacidad.json']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'cosmetic')).sort(), ['excepciones.js', 'generico.css', 'sitios.json']);
+  assert.deepStrictEqual(JSON.parse(read('rules/anuncios.json')), convert(EASYLIST).rules);
+  assert.deepStrictEqual(JSON.parse(read('rules/privacidad.json')), convert(EASYPRIVACY).rules);
+  assert.strictEqual(read('cosmetic/generico.css'), '.banner{display:none!important}\n');
+  assert.deepStrictEqual(JSON.parse(read('cosmetic/sitios.json')), { 'uno.com': ['.lateral'] });
+  assert.strictEqual(read('cosmetic/excepciones.js'), 'self.NO_GENERIC = ["limpio.com"];\n');
+  assert.match(read('rules/AVISO.txt'), /Versiones: easylist 202612080000, easyprivacy 202612080001/);
+});
+
+function background({ store = {}, sites = {} } = {}) {
+  const listeners = {};
+  const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
+  const registered = new Map();
+  const rulesets = new Set();
+  const inserted = [];
+  loadScript('background.js', {
+    importScripts: () => {},
+    NO_GENERIC: ['limpio.com'],
+    fetch: async () => ({ json: async () => sites }),
+    setTimeout: (fn) => setTimeout(fn, 0),
+    chrome: {
+      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message'), getURL: (p) => p },
+      storage: { onChanged: on('changed'), local: {
+        get: async (key) => (key in store ? { [key]: store[key] } : {}),
+        set: async (values) => Object.assign(store, values),
+      } },
+      scripting: {
+        getRegisteredContentScripts: async () => [...registered.values()],
+        registerContentScripts: async (scripts) => scripts.forEach((s) => registered.set(s.id, s)),
+        unregisterContentScripts: async ({ ids }) => ids.forEach((id) => registered.delete(id)),
+        insertCSS: async (options) => inserted.push(options),
+      },
+      declarativeNetRequest: {
+        updateEnabledRulesets: async ({ enableRulesetIds = [], disableRulesetIds = [] }) => {
+          enableRulesetIds.forEach((id) => rulesets.add(id));
+          disableRulesetIds.forEach((id) => rulesets.delete(id));
+        },
+        setExtensionActionOptions: async () => {},
+        updateDynamicRules: async () => {},
+        onRuleMatchedDebug: on('matched'),
+      },
+    },
+  });
+  return { store, listeners, registered, rulesets, inserted };
+}
+
+test('con la red activada enciende las tres listas y la ocultación; apagada, nada', async () => {
+  const { store, listeners, registered, rulesets } = background();
+  listeners.installed();
+  await tick();
+  assert.deepStrictEqual([...rulesets], ['bloqueo', 'anuncios', 'privacidad']);
+  assert.deepStrictEqual([...registered.get('ocultar').css], ['cosmetic/generico.css']);
+  assert.deepStrictEqual([...registered.get('ocultar').excludeMatches], ['*://*.limpio.com/*']);
+  assert.ok(registered.has('sitios'));
+  store.settings = { network: false };
+  listeners.changed({ settings: {} }, 'local');
+  await tick();
+  assert.strictEqual(rulesets.size, 0);
+  assert.strictEqual(registered.has('ocultar') || registered.has('sitios'), false);
+});
+
+test('inyecta en cada marco solo los selectores de su sitio y sus dominios padre', async () => {
+  const { listeners, inserted } = background({ sites: { 'uno.com': ['.a'], 'www.uno.com': ['.b'], 'otro.com': ['.c'] } });
+  listeners.message({ type: 'cosmetic' }, { url: 'https://www.uno.com/x', tab: { id: 4 }, frameId: 2 });
+  listeners.message({ type: 'cosmetic' }, { url: 'https://sin-reglas.com/', tab: { id: 5 }, frameId: 0 });
+  await tick();
+  assert.strictEqual(inserted.length, 1);
+  assert.deepStrictEqual([inserted[0].target.tabId, [...inserted[0].target.frameIds]], [4, [2]]);
+  assert.strictEqual(inserted[0].css, '.b{display:none!important}\n.a{display:none!important}');
+});
+
+test('cuenta por lista: privacidad es rastreador y las excepciones no son bloqueos', async () => {
+  const { store, listeners } = background();
+  const hit = (rulesetId, ruleId) => listeners.matched({ rule: { rulesetId, ruleId }, request: { url: 'https://x.com/' } });
+  hit('anuncios', 1);
+  hit('privacidad', 1);
+  hit('bloqueo', 2);
+  hit('bloqueo', 1);
+  hit('anuncios', 1000001);
+  hit('_dynamic', 1);
+  await tick();
+  await tick();
+  assert.deepStrictEqual([store.stats.ads, store.stats.trackers], [2, 2]);
+});
+
+test('una excepción de ocultar sin dominio también quita el selector de los sitios', () => {
+  assert.deepStrictEqual(run('uno.com##.lateral', 'uno.com##.otro', '#@#.lateral').sites, { 'uno.com': ['.otro'] });
+});
+
+test('una excepción de un subdominio quita el selector del dominio padre y de sus subdominios, en cualquier orden', () => {
+  const esperado = {
+    'ejemplo.com': ['.otro'], 'foro.ejemplo.com': [], 'a.foro.ejemplo.com': [], 'otroejemplo.com': ['.x'],
+  };
+  const reglas = ['ejemplo.com##.x', 'ejemplo.com##.otro', 'a.foro.ejemplo.com##.x', 'otroejemplo.com##.x', 'foro.ejemplo.com##.x'];
+  assert.deepStrictEqual(run(...reglas, 'foro.ejemplo.com#@#.x').sites, esperado);
+  assert.deepStrictEqual(run('foro.ejemplo.com#@#.x', ...reglas).sites, esperado);
+});
+
+test('el conversor no escribe nada si las reglas no caben en Chrome', (t) => {
+  const many = Array.from({ length: 30001 }, (_, i) => `/anuncio-${i}/*`).join('\n');
+  const { source, out } = workspace(t, { easylist: `[Adblock Plus 2.0]\n${many}\n`, easyprivacy: EASYPRIVACY });
+  assert.throws(() => build(source, out), /límite de Chrome/);
+  assert.deepStrictEqual(fs.readdirSync(out), []);
+});
+
+test('un selector repetido en las dos listas se guarda una sola vez', (t) => {
+  const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: `${EASYPRIVACY}uno.com##.lateral\n` });
+  t.mock.method(console, 'log', () => {});
+  build(source, out);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out, 'cosmetic/sitios.json'), 'utf8')), { 'uno.com': ['.lateral'] });
+});
