@@ -17,7 +17,9 @@ Este repositorio mezcla código propio con datos de terceros que tienen sus prop
 - La extensión consulta su API en tiempo de ejecución; no incluye los datos. El cliente (`extension-bloqueadora/content/sponsor-*.js`) es propio y no copia código de SponsorBlock.
 
 ## Código propio
-El resto del código (extensión, pruebas y herramientas) es de su autor. **Todavía no se ha elegido una licencia para él**: mientras no haya un archivo `LICENSE`, se aplican todos los derechos reservados y el código se publica para que pueda leerse, no para reutilizarlo.
+El código propio (extensión, pruebas y herramientas) se publica bajo la **licencia MIT**: ver [LICENSE](LICENSE).
+
+La MIT **no cubre** los archivos generados a partir de EasyList/EasyPrivacy (arriba), que siguen bajo CC BY-SA 3.0, ni los datos de SponsorBlock.
 
 ## Marcas
 YouTube, Twitch y el resto de nombres citados pertenecen a sus propietarios. Este proyecto no está afiliado a ellos.
