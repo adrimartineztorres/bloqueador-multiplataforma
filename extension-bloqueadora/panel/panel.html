@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Estadísticas</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <h1>En esta página</h1>
+  <p id="page-host"></p>
+  <p id="page-note" hidden></p>
+  <p id="page-limit" hidden></p>
+  <div id="page-lists" hidden>
+    <section class="box">
+      <h2 id="blocked-title">Scripts y peticiones bloqueados</h2>
+      <ul id="blocked-list" tabindex="0" aria-labelledby="blocked-title"></ul>
+    </section>
+    <section class="box">
+      <h2 id="cookies-title">Cookies borradas</h2>
+      <ul id="cookies-list" tabindex="0" aria-labelledby="cookies-title"></ul>
+    </section>
+  </div>
+
+  <details>
+    <summary>Totales</summary>
+    <h2>Bloqueado en vivo</h2>
+    <p id="since"></p>
+
+    <dl>
+      <div><dt>Anuncios</dt><dd id="ads">0</dd></div>
+      <div><dt>Rastreadores</dt><dd id="trackers">0</dd></div>
+      <div><dt>Actuaciones en YouTube</dt><dd id="youtube">0</dd></div>
+      <div><dt>Actuaciones en Twitch</dt><dd id="twitch">0</dd></div>
+      <div><dt>Patrocinios saltados</dt><dd id="sponsor">0</dd></div>
+    </dl>
+    <p id="network-note" hidden>Chrome no da los totales de anuncios y rastreadores a las extensiones instaladas.</p>
+
+    <h2>Dominios más bloqueados</h2>
+    <ol id="domains"></ol>
+
+    <button type="button" id="reset">Poner a cero</button>
+  </details>
+
+  <script src="panel.js"></script>
+  <script src="enpagina.js"></script>
+</body>
+</html>

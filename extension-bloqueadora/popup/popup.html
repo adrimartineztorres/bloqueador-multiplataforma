@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Bloqueador</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header id="status" data-state="none">
+    <svg class="shield" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+      <path class="body" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/>
+      <path class="mark on" d="M40 66L57 83L90 48"/>
+      <path class="mark paused" d="M50 42V80M78 42V80"/>
+      <path class="mark off" d="M42 62H86"/>
+    </svg>
+    <div>
+      <h1 id="state" aria-live="polite">Comprobando…</h1>
+      <div id="host"></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="view-main">
+    <div class="figures">
+      <div><strong id="page">0</strong><span>en esta página</span></div>
+      <div><strong id="total">0</strong><span id="total-label">en total</span></div>
+    </div>
+    <button type="button" id="pause" class="primary">Pausar en este sitio</button>
+
+    <div class="switches" role="group" aria-label="Funciones">
+      <label>
+        <span><span id="n-network">Anuncios y avisos</span><small id="d-network">Bloquea publicidad y rastreadores</small></span>
+        <input type="checkbox" role="switch" name="network" aria-labelledby="n-network" aria-describedby="d-network">
+      </label>
+      <label>
+        <span><span id="n-cookies">Cookies de rastreo</span><small id="d-cookies">Las borra aunque aceptes</small></span>
+        <input type="checkbox" role="switch" name="cookies" aria-labelledby="n-cookies" aria-describedby="d-cookies">
+      </label>
+      <label>
+        <span id="n-youtube">YouTube</span>
+        <input type="checkbox" role="switch" name="youtube" aria-labelledby="n-youtube">
+      </label>
+      <label>
+        <span id="n-twitch">Twitch</span>
+        <input type="checkbox" role="switch" name="twitch" aria-labelledby="n-twitch">
+      </label>
+      <label>
+        <span id="n-sponsor">Saltar patrocinios</span>
+        <input type="checkbox" role="switch" name="sponsor" aria-labelledby="n-sponsor">
+      </label>
+    </div>
+
+    <div role="status">
+      <div id="notice" class="notice" hidden>
+        <span>Cambios sin aplicar</span>
+        <button type="button" id="reload">Recargar pestaña</button>
+      </div>
+    </div>
+
+    <nav>
+      <button type="button" id="stats">Estadísticas</button>
+      <button type="button" id="gear" aria-expanded="false" aria-controls="options">Registro y ajustes</button>
+    </nav>
+
+    </div>
+
+    <div id="options" hidden>
+      <button type="button" id="back" class="link">← Volver</button>
+      <h1 class="screen">Registro y ajustes</h1>
+      <div class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="true">Registro</button>
+        <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Ajustes</button>
+      </div>
+
+      <section id="panel-log" role="tabpanel" aria-labelledby="tab-log">
+        <div class="today"><span>Bloqueados hoy</span><strong id="today">0</strong></div>
+        <div class="controls">
+          <select id="filter" aria-label="Filtrar por tipo">
+            <option value="all">Todo</option>
+            <option value="network">Red</option>
+            <option value="video">Vídeo</option>
+            <option value="sponsor">Patrocinios</option>
+          </select>
+          <input type="search" id="search" placeholder="Buscar un dominio" aria-label="Buscar en el registro">
+          <button type="button" id="clear" aria-label="Borrar registro">Borrar</button>
+        </div>
+        <ul id="log" tabindex="0" aria-label="Registro de bloqueos"></ul>
+      </section>
+
+      <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <h2>Sitios en pausa</h2>
+        <ul id="paused"></ul>
+        <h2>Saltar patrocinios</h2>
+        <p>Qué hacer con cada tipo de tramo.</p>
+        <div id="categories"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="../content/sponsor-api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

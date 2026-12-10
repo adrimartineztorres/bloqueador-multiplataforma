@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Bloqueador Multi-Plataforma",
+  "version": "1.8.1",
+  "description": "Bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.",
+  "minimum_chrome_version": "118",
+  "permissions": [
+    "cookies",
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "scripting",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "side_panel": {
+    "default_path": "panel/panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "bloqueo",
+        "enabled": true,
+        "path": "rules.json"
+      },
+      {
+        "id": "anuncios",
+        "enabled": true,
+        "path": "rules/anuncios.json"
+      },
+      {
+        "id": "privacidad",
+        "enabled": true,
+        "path": "rules/privacidad.json"
+      }
+    ]
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Bloqueador Multi-Plataforma"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

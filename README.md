@@ -1,0 +1,109 @@
+# Bloqueador Multi-Plataforma (Manifest V3)
+
+La extensión está en `extension-bloqueadora/`. Requiere Chrome 118 o superior (o un navegador Chromium equivalente).
+
+## Cargarla en Chrome
+
+1. Abre `chrome://extensions/`.
+2. Activa **Modo de desarrollador** (arriba a la derecha).
+3. Pulsa **Cargar descomprimida** y elige la carpeta `extension-bloqueadora`.
+4. Recarga las pestañas de YouTube y Twitch que ya estuvieran abiertas.
+
+Tras modificar el código, pulsa el botón de recargar en la tarjeta de la extensión y recarga la pestaña.
+
+## Cómo funciona
+
+| Módulo | Archivo | Técnica |
+|---|---|---|
+| Red | `rules.json` | Reglas estáticas `declarativeNetRequest`; las evalúa el navegador. El icono muestra cuántas peticiones se bloquean. |
+| YouTube | `content/youtube-injector.js` | Quita las claves de anuncios de las respuestas; si un anuncio empieza igualmente, lo silencia, lo salta y restaura volumen y velocidad. |
+| Patrocinios | `content/sponsor-*.js` | Activado por defecto. Ver más abajo. |
+| Twitch | `content/twitch-injector.js` | Intercepta los `.m3u8` dentro del Web Worker del reproductor. Con anuncios, pide un flujo alternativo limpio; si no lo hay, filtra los segmentos de anuncio. |
+
+Los scripts de YouTube y Twitch se registran desde `background.js` con `world: "MAIN"` y `runAt: "document_start"`, para que cada interruptor del popup los active o desactive de verdad.
+
+## Patrocinios (SponsorBlock)
+
+Viene activado: se puede apagar en el popup con **Saltar patrocinios** (recarga la pestaña de YouTube para que surta efecto). Usa la base de datos de [SponsorBlock](https://sponsor.ajay.app/) (CC BY-NC-SA 4.0: uso no comercial y con atribución). El cliente es propio; no se ha copiado código ni iconos de su extensión (GPL-3.0).
+
+- **Categorías:** 8, cada una en «Saltar sin preguntar», «Preguntar antes» o «No saltar». De inicio, las ocho saltan sin preguntar.
+- **En el reproductor:** botón de doble flecha en los controles de la derecha, tramos en color sobre la barra y aviso con «Deshacer» y voto.
+- **Aportar:** abre el botón, pulsa «Marcar inicio» y «Marcar fin», elige categoría, «Enviar» y confirma. Es **público**. Lee antes sus [normas](https://wiki.sponsor.ajay.app/w/Guidelines): los envíos erróneos pueden hacer que bloqueen tu identificador.
+- **Privacidad:** para consultar se envían 4 caracteres del hash del vídeo. Al votar o enviar van el vídeo y un identificador aleatorio guardado en tu navegador (se pierde si desinstalas).
+- **Vídeos incrustados con lista:** si el vídeo incrustado lleva lista de reproducción (parámetro `list`, o `playlist` con otros vídeos), no se consultan ni se saltan patrocinios, porque no se sabe qué vídeo suena. Un `playlist` con el mismo vídeo (bucle) sí funciona.
+- **No incluye:** silenciar tramos, capítulos, «momento destacado», etiquetas de vídeo entero, lista blanca de canales, estadísticas ni nombre de usuario.
+
+## Avisos antibloqueo
+
+Se bloquea el sistema de mensajes de Google (`fundingchoicesmessages.google.com`) en todas las webs, con el interruptor **Anuncios y avisos**. Algunas webs usan ese sistema también para su aviso de cookies, que tampoco saldrá. Los avisos hechos con otro sistema no quedan cubiertos.
+
+## Cookies de rastreo
+
+Con **Borrar cookies de rastreo** (encendido de inicio) las cookies de publicidad y analítica conocidas (lista en `cookies.js`) se borran nada más crearse, aunque pulses «Aceptar». No toca la sesión ni tu respuesta al aviso. La web guarda que aceptaste y puede seguir registrando tu IP y lo que lees; `localStorage` no se limpia.
+
+## Listas de bloqueo
+
+Además de `rules.json`, incluye [EasyList y EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, ver `rules/AVISO.txt`) y oculta los huecos de anuncios en las páginas. Para esto último pide acceso a todas las webs. Para actualizarlas, descarga `easylist.txt` y `easyprivacy.txt` en una carpeta y ejecuta:
+
+```
+node herramientas/convertir-lista.js <carpeta>
+```
+
+Sin carpeta muestra cómo usarlo. Si falta una lista o no es válida, avisa y no cambia ningún archivo.
+
+## La ventana del icono
+
+Muestra el sitio actual, lo bloqueado **en esta página** (el mismo número que el icono) y **en total** (desde la última puesta a cero). Son peticiones de anuncios y rastreadores bloqueadas por la red. **Pausar en este sitio** deja pasar todo en ese dominio y sus subdominios, y recarga la pestaña. Arriba dice el estado (Protegido, En pausa, Desactivado), debajo están los interruptores y **Registro y ajustes** abre otra pantalla con dos pestañas: el registro (por días, con búsqueda y filtros) y los ajustes (sitios en pausa con «Reanudar» y categorías de patrocinios). La ventana sigue WCAG 2.2 AA en contraste y teclado, y respeta el modo oscuro, el alto contraste y el movimiento reducido.
+
+## Estadísticas en vivo
+
+En la ventana del icono, **Ver estadísticas en vivo** abre un panel lateral que se queda abierto mientras navegas: anuncios y rastreadores bloqueados por la red, actuaciones en YouTube y Twitch, patrocinios saltados y los 10 dominios más bloqueados. **Poner a cero** reinicia los totales. Anuncios, rastreadores y dominios, igual que en el registro, solo se cuentan con la extensión cargada descomprimida. Las cifras de YouTube y Twitch son veces que actuó, no número de anuncios.
+
+### En esta página
+
+Arriba del panel lateral, **En esta página** muestra el sitio de la pestaña activa y dos listas con scroll propio, que se actualizan solas y siguen a la pestaña que mires:
+
+- **Scripts y peticiones bloqueados:** dominio y número de veces. Con la extensión cargada descomprimida sale también el tipo (script, imagen…). Instalada desde la tienda, Chrome solo dice qué regla saltó: el dominio se deduce de la regla, no hay tipo fiable y las reglas de las que no se saca dominio salen como «otras reglas». Medido en Chrome 158: de las reglas de anuncios y privacidad, entre el 62 % y el 65 % dan un dominio; el resto se basa en trozos de la dirección y sale como «otras reglas». Además Chrome limita esa consulta a 20 cada 10 minutos (comprobado): el panel pregunta cada 35 s, así que esta lista va con retraso; si Chrome la rechaza, deja de preguntar, lo avisa y reintenta a los 5 minutos.
+- **Cookies borradas:** nombre y dominio, nunca el valor. Solo salen las que reconoce `cookies.js`. Una cookie de un tercero se atribuye a una página si su dominio coincide con el sitio o con algo bloqueado en ella; si no, se borra igual pero no sale en ninguna lista. El barrido al instalar no se anota.
+
+Los datos van en `chrome.storage.session`: no hay historial, se reinician al navegar a otra dirección (una recarga con la misma dirección no los reinicia), se borran al cerrar la pestaña o el navegador y solo guardan dominios, nunca direcciones. Los totales de antes están debajo, plegados en **Totales**.
+
+## Registro
+
+El popup muestra las últimas 200 anotaciones: anuncios de YouTube y Twitch, patrocinios saltados y dominios bloqueados. Los dominios solo se anotan con la extensión cargada descomprimida (Chrome no ofrece ese detalle a las extensiones instaladas desde la tienda). Requiere el permiso `declarativeNetRequestFeedback`, que Chrome describe como acceso al historial de navegación. Ese permiso también da la cifra **en esta página** de la ventana del icono: sin él dejaría de verse y habría que adaptar `popup/popup.js`.
+
+## Pruebas
+
+Las pruebas y las herramientas de `herramientas/` necesitan Node 22.2 o superior (probado con Node 26).
+
+```
+node --test "tests/*.test.js"
+```
+
+## Límites conocidos
+
+- **YouTube:** en vídeos con anuncios hay una espera antes de que arranquen. Medido en 4 vídeos sin sesión iniciada: 6–12 s abriendo el enlace y 10–26 s entrando con un clic desde la búsqueda. El anuncio no aparece. Al no reproducirse los anuncios, YouTube responde con una orden de espera (`backoff`) y retiene el vídeo aunque el navegador la ignore. Se probaron varios arreglos sin eliminarla. Si molesta más que los anuncios, desactiva el interruptor de YouTube en el popup.
+- **Twitch:** si el manifiesto solo trae anuncios y no hay flujo alternativo, el anuncio se ve. Es deliberado: vaciar la lista congelaría el vídeo.
+- **Twitch:** al pasar al flujo alternativo y volver puede haber un pequeño salto.
+- **Twitch:** la espera del flujo limpio tiene un tope de unos 4 s; si vence, se recortan los anuncios de la lista original.
+- **Patrocinios en vídeos incrustados:** si la web que incrusta el vídeo lo cambia por otro con la API del reproductor, sin cambiar la dirección, no está cubierto: se pueden aplicar los tramos del vídeo anterior.
+- YouTube y Twitch cambian a menudo. Si algo cambia, el código deja pasar la respuesta original y habrá que actualizar claves, selectores o marcadores.
+- Con EasyList y EasyPrivacy dentro, las listas solo se actualizan al regenerarlas (ver más abajo). Se omiten los filtros que Chrome no puede expresar: ventanas emergentes, expresiones regulares, sustituciones y selectores avanzados.
+
+## Antes de publicar en la Chrome Web Store
+
+- Regenerar `extension-bloqueadora.zip` justo antes de subirlo, con `node herramientas/empaquetar.js`. El zip actual puede no coincidir con la carpeta.
+- Los borradores de descripción, justificación de permisos y declaración de privacidad están en `docs/chrome-web-store.md`. Faltan las capturas y publicar la declaración en una dirección pública.
+- Decidir si se mantiene `declarativeNetRequestFeedback`. No solo sirve al registro: también da la cifra **en esta página** (ver «Registro»).
+- Justificar ante la revisión que en Twitch el código del worker de la propia página se copia detrás de la intercepción. No se usa `eval` ni se descarga código de terceros, pero un revisor puede preguntar.
+- Los iconos (escudo con barra) se generan con `node herramientas/generar-iconos.js`.
+
+Firefox no está adaptado: necesitaría `background.scripts`, `browser_specific_settings` y probar los dos módulos.
+
+## Otros pendientes
+
+- Falta probar en un navegador el reproductor de YouTube con lector de pantalla (botón de patrocinios y aviso) y también la ventana del icono.
+
+## Licencias
+
+Ver [AVISOS-LEGALES.md](AVISOS-LEGALES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el estado de la licencia del código propio.

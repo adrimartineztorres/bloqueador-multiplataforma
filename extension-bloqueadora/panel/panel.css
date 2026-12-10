@@ -1,0 +1,160 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding: 14px 16px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+h2 {
+  margin: 18px 0 4px;
+  font-size: 14px;
+}
+
+p {
+  margin: 2px 0 12px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 10px;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 8px;
+}
+
+dt {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+dd {
+  margin: 0;
+  color: #7c3aed;
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+ol {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgb(128 128 128 / 20%);
+  overflow-wrap: anywhere;
+}
+
+/* «En esta página»: las dos cajas se reparten el alto que queda y se desplazan por dentro. */
+#page-lists {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+  margin-bottom: 12px;
+}
+
+#page-lists[hidden] {
+  display: none;
+}
+
+.box {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 96px;
+  overflow: hidden;
+  border: 1px solid rgb(128 128 128 / 30%);
+  border-radius: 8px;
+}
+
+.box h2 {
+  flex: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgb(128 128 128 / 30%);
+  background: rgb(128 128 128 / 10%);
+  font-size: 13px;
+}
+
+.box ul {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(128 128 128 / 55%) transparent;
+}
+
+.box ul:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: -2px;
+}
+
+.box li span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.box li .type {
+  flex: none;
+  opacity: 0.7;
+}
+
+.box li b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-host {
+  margin: 2px 0 10px;
+  overflow-wrap: anywhere;
+}
+
+details {
+  flex: none;
+}
+
+summary {
+  padding: 6px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.box li.empty {
+  justify-content: center;
+  padding: 16px 0;
+  opacity: 0.7;
+  text-align: center;
+}

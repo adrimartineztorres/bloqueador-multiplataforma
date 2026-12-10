@@ -1,0 +1,50 @@
+// Pinta los totales que guarda background.js y los repinta en cuanto cambian.
+(() => {
+  'use strict';
+
+  const COUNTERS = ['ads', 'trackers', 'youtube', 'twitch', 'sponsor'];
+  const NETWORK = ['ads', 'trackers'];
+  const byId = (id) => document.getElementById(id);
+  const dnr = chrome.declarativeNetRequest;
+  // Instalada desde la tienda no llegan los bloqueos de red: un 0 fijo engañaría.
+  const noNetworkData = Boolean(dnr && !dnr.onRuleMatchedDebug);
+
+  function note(list, text) {
+    const row = document.createElement('li');
+    row.textContent = text;
+    list.append(row);
+  }
+
+  function render(stats) {
+    for (const id of COUNTERS) {
+      byId(id).textContent = noNetworkData && NETWORK.includes(id) ? '—' : (stats?.[id] || 0).toLocaleString('es');
+    }
+    const networkNote = byId('network-note');
+    if (networkNote) networkNote.hidden = !noNetworkData;
+    byId('since').textContent = stats ? `Desde el ${new Date(stats.since).toLocaleString('es')}` : 'Todavía no hay nada contado.';
+
+    const list = byId('domains');
+    list.textContent = '';
+    if (noNetworkData) {
+      note(list, 'Chrome no da este dato a las extensiones instaladas.');
+      return;
+    }
+    const top = Object.entries(stats?.domains || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    if (!top.length) note(list, 'Todavía no hay dominios.');
+    for (const [domain, count] of top) {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      const total = document.createElement('b');
+      name.textContent = domain;
+      total.textContent = count.toLocaleString('es');
+      row.append(name, total);
+      list.append(row);
+    }
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.stats) render(changes.stats.newValue);
+  });
+  byId('reset').addEventListener('click', () => chrome.storage.local.set({ stats: null }));
+  chrome.storage.local.get('stats').then(({ stats }) => render(stats));
+})();

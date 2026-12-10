@@ -1,0 +1,264 @@
+// Refleja y guarda los interruptores; background.js reacciona a los cambios.
+'use strict';
+
+(async () => {
+  const OFF_BY_DEFAULT = [];
+  const inputs = [...document.querySelectorAll('input[type="checkbox"]')];
+  const notice = document.getElementById('notice');
+  document.getElementById('reload')?.addEventListener('click', () => {
+    chrome.tabs.reload();
+    notice.hidden = true;
+  });
+  try {
+    const { settings = {} } = await chrome.storage.local.get('settings');
+    for (const input of inputs) {
+      input.checked = settings[input.name] ?? !OFF_BY_DEFAULT.includes(input.name);
+      input.addEventListener('change', () => {
+        const next = Object.fromEntries(inputs.map((item) => [item.name, item.checked]));
+        chrome.storage.local.set({ settings: next });
+        if (notice) notice.hidden = false;
+      });
+    }
+  } catch (error) {
+    console.warn('Bloqueador:', error);
+  }
+})();
+
+// Vista principal: bloqueos de esta página y en total, y pausa por sitio.
+(async () => {
+  const byId = (id) => document.getElementById(id);
+  if (!byId('page')) return;
+  // «Registro y ajustes» es otra pantalla: sustituye al estado y a la vista principal.
+  function showOptions(open) {
+    byId('options').hidden = !open;
+    for (const id of ['status', 'view-main']) {
+      if (byId(id)) byId(id).hidden = open;
+    }
+    byId('gear').setAttribute('aria-expanded', String(open));
+    byId(open ? 'back' : 'gear')?.focus();
+  }
+  byId('gear').addEventListener('click', () => showOptions(byId('options').hidden));
+  byId('back')?.addEventListener('click', () => showOptions(false));
+
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const url = /^https?:/.test(tab.url || '') ? new URL(tab.url) : null;
+  // «www.marca.com.» es el mismo sitio que «marca.com».
+  const host = url ? url.hostname.replace(/\.$/, '').replace(/^www\./, '') : '';
+
+  let isPaused = false; // Lo que el botón tiene escrito.
+  async function render() {
+    const { stats, paused = [], settings = {} } = await chrome.storage.local.get(['stats', 'paused', 'settings']);
+    // La pausa de un dominio cubre también sus subdominios, como en background.js.
+    isPaused = Boolean(host) && paused.some((item) => host === item || host.endsWith(`.${item}`));
+    byId('host').textContent = host || 'Página del navegador';
+    // El estado va escrito y con su símbolo: no depende solo del color.
+    let state = ['on', 'Protegido'];
+    if (!host) state = ['none', 'No disponible aquí'];
+    else if (isPaused) state = ['paused', 'En pausa'];
+    else if (settings.network === false) state = ['off', 'Desactivado'];
+    byId('status')?.setAttribute('data-state', state[0]);
+    if (byId('state')) byId('state').textContent = state[1];
+    // Con declarativeNetRequestFeedback, el texto del icono es el número de bloqueos de la pestaña.
+    byId('page').textContent = (await chrome.action.getBadgeText({ tabId: tab.id })) || '0';
+    // Instalada desde la tienda no llegan los bloqueos de red: un 0 fijo engañaría.
+    const dnr = chrome.declarativeNetRequest;
+    const noNetworkData = Boolean(dnr && !dnr.onRuleMatchedDebug);
+    if (noNetworkData) {
+      byId('total').textContent = '—';
+      byId('total').title = 'Chrome no da este dato a las extensiones instaladas';
+    } else {
+      byId('total').textContent = ((stats?.ads || 0) + (stats?.trackers || 0)).toLocaleString('es');
+    }
+    const label = byId('total-label');
+    if (label) label.textContent = noNetworkData ? 'total no disponible' : 'en total';
+    byId('pause').textContent = isPaused ? 'Reanudar en este sitio' : 'Pausar en este sitio';
+  }
+
+  byId('pause').disabled = !host;
+  byId('pause').addEventListener('click', () => {
+    chrome.runtime.sendMessage({ type: 'pause', host, paused: !isPaused, tabId: tab.id });
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && (changes.stats || changes.paused || changes.settings)) render();
+  });
+  await render();
+})();
+
+// Panel lateral con los totales. open() exige el clic: la ventana se averigua antes.
+(async () => {
+  const button = document.getElementById('stats');
+  if (!button) return;
+  const { id: windowId } = await chrome.windows.getCurrent();
+  button.addEventListener('click', () => {
+    chrome.sidePanel.open({ windowId }).catch((error) => console.warn('Bloqueador:', error));
+  });
+})();
+
+// Modo de cada categoría de patrocinios.
+(async () => {
+  const container = document.getElementById('categories');
+  if (!container) return;
+  const { CATEGORIES, DEFAULT_MODES } = globalThis.SponsorAPI;
+  const stored = await chrome.storage.local.get('categories');
+  const modes = { ...DEFAULT_MODES, ...stored.categories };
+  for (const [name, { label, color }] of Object.entries(CATEGORIES)) {
+    const row = document.createElement('label');
+    const text = document.createElement('span');
+    text.textContent = label;
+    text.style.borderLeft = `4px solid ${color}`;
+    text.style.paddingLeft = '6px';
+    const select = document.createElement('select');
+    for (const [value, title] of [['auto', 'Saltar sin preguntar'], ['manual', 'Preguntar antes'], ['off', 'No saltar']]) {
+      select.add(new Option(title, value));
+    }
+    select.value = modes[name] || 'off';
+    select.addEventListener('change', () => {
+      modes[name] = select.value;
+      chrome.storage.local.set({ categories: { ...modes } });
+    });
+    row.append(text, select);
+    container.append(row);
+  }
+})();
+
+// Pestañas de «Registro y ajustes»: una visible, y se cambia también con las flechas.
+(() => {
+  const names = ['log', 'settings'];
+  const tabs = names.map((name) => document.getElementById(`tab-${name}`));
+  if (!tabs[0]) return;
+  function select(index) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      document.getElementById(`panel-${names[i]}`).hidden = i !== index;
+    });
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(index));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const next = (index + 1) % tabs.length; // Con dos pestañas, ambas flechas van a la otra.
+      select(next);
+      tabs[next].focus();
+    });
+  });
+  select(0);
+})();
+
+// Sitios en pausa, con su botón para reanudar.
+(async () => {
+  const list = document.getElementById('paused');
+  if (!list) return;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const host = /^https?:/.test(tab.url || '') ? new URL(tab.url).hostname.replace(/\.$/, '') : '';
+  function render(paused) {
+    list.textContent = '';
+    if (!paused.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'No hay sitios en pausa.';
+      list.append(empty);
+    }
+    for (const site of paused) {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = site;
+      const button = document.createElement('button');
+      button.textContent = 'Reanudar';
+      button.setAttribute('aria-label', `Reanudar ${site}`);
+      button.addEventListener('click', () => {
+        // Solo se recarga la pestaña actual si es de ese sitio.
+        const here = host === site || host.endsWith(`.${site}`);
+        chrome.runtime.sendMessage({ type: 'pause', host: site, paused: false, tabId: here ? tab.id : undefined });
+      });
+      item.append(name, button);
+      list.append(item);
+    }
+  }
+  render((await chrome.storage.local.get('paused')).paused || []);
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.paused) render(changes.paused.newValue || []);
+  });
+})();
+
+// Registro de lo bloqueado: lo más reciente arriba, por días, con filtro y búsqueda.
+(async () => {
+  const byId = (id) => document.getElementById(id);
+  const list = byId('log');
+  if (!list) return;
+  const KINDS = {
+    'yt-removed': ['video', 'YouTube', 'Anuncios eliminados antes de reproducirse'],
+    'yt-skipped': ['video', 'YouTube', 'Anuncio saltado'],
+    'tw-replaced': ['video', 'Twitch', 'Anuncio sustituido por directo limpio'],
+    'tw-stripped': ['video', 'Twitch', 'Fragmentos de anuncio eliminados'],
+    'tw-shown': ['video', 'Twitch', 'Anuncio que no se pudo bloquear'],
+    sponsor: ['sponsor', 'Patrocinio', 'Saltado'],
+    network: ['network', 'Dominio', 'Bloqueado'],
+  };
+  const TINT = { network: 'net', video: 'vid', sponsor: 'spo' };
+  let log = [];
+
+  // El registro dura entre sesiones: cada día lleva su encabezado.
+  function day(t) {
+    const date = new Date(t);
+    if (date.toDateString() === new Date().toDateString()) return 'Hoy';
+    return date.toLocaleDateString('es', { day: 'numeric', month: 'long' });
+  }
+  function line(className, text) {
+    const item = document.createElement('li');
+    item.className = className;
+    item.textContent = text;
+    list.append(item);
+    return item;
+  }
+  const clock = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  function cell(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+  function render() {
+    const query = (byId('search')?.value || '').trim().toLowerCase();
+    const filter = byId('filter')?.value || 'all';
+    list.textContent = '';
+    const today = byId('today');
+    if (today) {
+      today.textContent = String(log.reduce((sum, { t, kind, count }) => (
+        KINDS[kind] && day(t) === 'Hoy' ? sum + (count || 1) : sum
+      ), 0));
+    }
+    const shown = log.filter(({ kind, detail }) => {
+      const [group, title, text] = KINDS[kind] || [];
+      return group && (filter === 'all' || group === filter) && `${detail || ''} ${title} ${text}`.toLowerCase().includes(query);
+    });
+    if (!shown.length) {
+      line('empty', log.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay nada anotado.');
+      return;
+    }
+    let current = '';
+    for (const { t, kind, detail, count } of shown.reverse()) {
+      if (day(t) !== current) {
+        current = day(t);
+        line('day', current);
+      }
+      const [group, title, text] = KINDS[kind];
+      // Dominio o tramo si lo hay; si no, qué pasó. El color de la fila es solo un apoyo.
+      const label = group === 'video' || !detail ? `${title} · ${text}` : detail;
+      const item = line(`entry ${TINT[group]}`, '');
+      const name = cell('span', label);
+      name.title = label.includes(text) ? label : `${label} · ${text}`;
+      item.append(cell('span', clock(t)), name, cell('span', count > 1 ? `×${count}` : ''));
+    }
+  }
+
+  byId('search')?.addEventListener('input', render);
+  byId('filter')?.addEventListener('change', render);
+  byId('clear').addEventListener('click', () => chrome.storage.local.set({ log: [] }));
+  chrome.storage.onChanged.addListener((changes) => {
+    if (!changes.log) return;
+    log = changes.log.newValue || [];
+    render();
+  });
+  log = (await chrome.storage.local.get('log')).log || [];
+  render();
+})();

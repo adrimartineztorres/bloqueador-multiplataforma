@@ -1,0 +1,314 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadScript, tick } = require('./helpers');
+const { fakeSession } = require('./fake-session');
+
+function fakeChrome(initial = {}) {
+  const store = { ...initial };
+  const registered = new Map();
+  const rulesets = new Set(['bloqueo']);
+  const listeners = {};
+  const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
+  return {
+    store, registered, rulesets, listeners,
+    chrome: {
+      runtime: { onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message'), getURL: (path) => path },
+      tabs: { onUpdated: on('tabUpdated'), onRemoved: on('tabRemoved') },
+      storage: {
+        onChanged: on('changed'),
+        session: fakeSession(),
+        local: {
+          get: async (key) => (key in store ? { [key]: store[key] } : {}),
+          set: async (values) => Object.assign(store, values),
+        },
+      },
+      scripting: {
+        getRegisteredContentScripts: async () => [...registered.values()],
+        registerContentScripts: async (scripts) => {
+          for (const s of scripts) {
+            if (registered.has(s.id)) throw new Error('Duplicate script ID');
+            registered.set(s.id, s);
+          }
+        },
+        unregisterContentScripts: async ({ ids }) => ids.forEach((id) => registered.delete(id)),
+      },
+      declarativeNetRequest: {
+        updateEnabledRulesets: async ({ enableRulesetIds = [], disableRulesetIds = [] }) => {
+          enableRulesetIds.forEach((id) => rulesets.add(id));
+          disableRulesetIds.forEach((id) => rulesets.delete(id));
+        },
+        setExtensionActionOptions: async () => {},
+        updateDynamicRules: async () => {},
+      },
+    },
+  };
+}
+
+test('al instalar registra YouTube y Twitch en MAIN y document_start', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['log', 'ocultar', 'sitios', 'sponsor', 'twitch', 'youtube']);
+  for (const script of [fake.registered.get('youtube'), fake.registered.get('twitch')]) {
+    assert.strictEqual(script.world, 'MAIN');
+    assert.strictEqual(script.runAt, 'document_start');
+  }
+  assert.ok(fake.rulesets.has('bloqueo'));
+});
+
+test('desactivar un módulo lo desregistra y desactivar la red quita las reglas', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  fake.store.settings = { network: false, youtube: false, twitch: true };
+  fake.listeners.changed({ settings: {} }, 'local');
+  await tick();
+  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['log', 'sponsor', 'twitch']);
+  assert.strictEqual(fake.rulesets.has('bloqueo'), false);
+});
+
+test('eventos simultáneos no duplican registros', async () => {
+  const fake = fakeChrome();
+  const errors = [];
+  loadScript('background.js', { chrome: fake.chrome, console: { warn: (...a) => errors.push(a) } });
+  fake.listeners.installed();
+  fake.listeners.startup();
+  await tick();
+  assert.deepStrictEqual(errors, []);
+  assert.strictEqual(fake.registered.size, 6);
+});
+
+test('una entrada de NO_GENERIC acabada en punto no genera patrón de exclusión', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome, NO_GENERIC: ['music.amazon.', 'marca.com', 'a..b'] });
+  fake.listeners.installed();
+  await tick();
+  assert.deepStrictEqual([...fake.registered.get('ocultar').excludeMatches], ['*://*.marca.com/*']);
+});
+
+test('un sitio pausado acabado en punto o mal formado no genera patrones inválidos', async () => {
+  const fake = fakeChrome({ paused: ['ejemplo.com.', 'a..b', '.', '', 'marca.com'] });
+  loadScript('background.js', { chrome: fake.chrome, NO_GENERIC: [] });
+  fake.listeners.installed();
+  await tick();
+  assert.strictEqual(fake.registered.size, 6);
+  for (const script of fake.registered.values()) {
+    assert.deepStrictEqual([...script.excludeMatches], ['*://*.ejemplo.com/*', '*://*.marca.com/*']);
+  }
+});
+
+test('al pausar un sitio acabado en punto se guarda sin el punto y no se duplica', async () => {
+  const fake = fakeChrome({ paused: ['ejemplo.com'] });
+  fake.chrome.tabs = { reload: async () => {} };
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: true, tabId: 1 });
+  await tick();
+  assert.deepStrictEqual([...fake.store.paused], ['ejemplo.com']);
+  fake.listeners.message({ type: 'pause', host: 'ejemplo.com.', paused: false, tabId: 1 });
+  await tick();
+  assert.deepStrictEqual([...fake.store.paused], []);
+});
+
+test('los patrocinios están activados por defecto y se apagan aparte', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  assert.strictEqual(fake.registered.get('sponsor').world, 'ISOLATED');
+  fake.store.settings = { sponsor: false };
+  fake.listeners.changed({ settings: {} }, 'local');
+  await tick();
+  assert.strictEqual(fake.registered.has('sponsor'), false);
+});
+
+test('la hoja genérica de ocultación va solo en el marco principal; el resto de scripts, en todos', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  assert.strictEqual(fake.registered.get('ocultar').allFrames, false);
+  assert.strictEqual(fake.registered.get('sitios').allFrames, true);
+});
+
+// --- Qué se bloquea en cada página (tarea 3) ---
+
+function withPageLog({ debug = false, matched = [], rules = {} } = {}) {
+  const fake = fakeChrome();
+  const debugListeners = [];
+  if (debug) fake.chrome.declarativeNetRequest.onRuleMatchedDebug = { addListener: (fn) => debugListeners.push(fn) };
+  fake.chrome.declarativeNetRequest.getMatchedRules = async ({ tabId, minTimeStamp = 0 }) => ({
+    rulesMatchedInfo: matched.filter((info) => info.tabId === tabId && info.timeStamp >= minTimeStamp),
+  });
+  const fetched = [];
+  const context = loadScript(['pagina.js', 'background.js'], {
+    chrome: fake.chrome,
+    fetch: async (url) => { fetched.push(url); return { json: async () => rules[url] || [] }; },
+  });
+  // Si el mensaje no se atiende, la prueba falla en medio segundo en vez de colgarse.
+  const ask = (message) => Promise.race([
+    // Se copia la respuesta: nace en el contexto aislado del script y no es del mismo reino.
+    new Promise((resolve) => { fake.listeners.message(message, {}, (answer) => resolve(JSON.parse(JSON.stringify(answer)))); }),
+    new Promise((resolve) => setTimeout(() => resolve('sin respuesta'), 500)),
+  ]);
+  return { ...fake, context, debugListeners, fetched, ask, PageLog: context.PageLog };
+}
+
+test('con el depurador de reglas anota el dominio y el tipo, sin la ruta', async () => {
+  const { debugListeners, PageLog } = withPageLog({ debug: true });
+  debugListeners[0]({ rule: { ruleId: 1, rulesetId: 'bloqueo' }, request: { tabId: 7, type: 'script', url: 'https://ad.doubleclick.net/x/y?id=9' } });
+  await tick();
+  const record = await PageLog.read(7);
+  assert.deepStrictEqual(Object.keys(record.blocked), ['ad.doubleclick.net']);
+  assert.strictEqual(record.blocked['ad.doubleclick.net'].type, 'script');
+  assert.doesNotMatch(JSON.stringify(record), /\/x|id=9/);
+});
+
+test('las peticiones sin pestaña no crean registro', async () => {
+  const { debugListeners, chrome } = withPageLog({ debug: true });
+  debugListeners[0]({ rule: { ruleId: 1 }, request: { tabId: -1, type: 'script', url: 'https://a.com/' } });
+  debugListeners[0]({ rule: { ruleId: 1 }, request: { type: 'script', url: 'https://a.com/' } });
+  await tick();
+  assert.strictEqual(chrome.storage.session.data.size, 0);
+});
+
+test('las excepciones y las reglas dinámicas no cuentan como bloqueo de la página', async () => {
+  const { debugListeners, PageLog } = withPageLog({ debug: true });
+  debugListeners[0]({ rule: { ruleId: 1000001, rulesetId: 'anuncios' }, request: { tabId: 7, type: 'script', url: 'https://a.com/' } });
+  debugListeners[0]({ rule: { ruleId: 100, rulesetId: '_dynamic' }, request: { tabId: 7, type: 'script', url: 'https://b.com/' } });
+  await tick();
+  assert.strictEqual(await PageLog.read(7), null);
+});
+
+test('domainOfRule saca el dominio de requestDomains o de «||host^» y si no, devuelve null', () => {
+  const { context } = withPageLog();
+  assert.strictEqual(context.domainOfRule({ condition: { requestDomains: ['ads.example.com'] } }), 'ads.example.com');
+  assert.strictEqual(context.domainOfRule({ condition: { urlFilter: '||ads.example.com^' } }), 'ads.example.com');
+  assert.strictEqual(context.domainOfRule({ condition: { urlFilter: '||tracker.net/pixel.gif' } }), 'tracker.net');
+  assert.strictEqual(context.domainOfRule({ condition: { regexFilter: '^https://x\\.com/' } }), null);
+  assert.strictEqual(context.domainOfRule({ condition: { urlFilter: '||ads.*' } }), null);
+  assert.strictEqual(context.domainOfRule(undefined), null);
+});
+
+const RULES = { 'rules/anuncios.json': [
+  { id: 10, condition: { urlFilter: '||ads.example.com^' } },
+  { id: 11, condition: { regexFilter: '^https://x\\.com/' } },
+] };
+
+test('page-poll, sin depurador: cuenta las reglas que saltaron con el dominio de su regla', async () => {
+  const matched = [
+    { tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } },
+    { tabId: 7, timeStamp: 200, rule: { ruleId: 10, rulesetId: 'anuncios' } },
+    { tabId: 7, timeStamp: 300, rule: { ruleId: 11, rulesetId: 'anuncios' } },
+  ];
+  const { ask, PageLog } = withPageLog({ matched, rules: RULES });
+  await PageLog.reset(7, 'marca.com');
+  await PageLog.setMatchedUntil(7, 0);
+  assert.deepStrictEqual(await ask({ type: 'page-poll', tabId: 7 }), { ok: true });
+  const record = await PageLog.read(7);
+  assert.strictEqual(record.blocked['ads.example.com'].n, 2);
+  assert.strictEqual(record.blocked['otras reglas'].n, 1);
+  assert.strictEqual(record.matchedUntil, 300);
+});
+
+test('page-poll dos veces con las mismas coincidencias no las cuenta de nuevo', async () => {
+  const matched = [{ tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } }];
+  const { ask, PageLog } = withPageLog({ matched, rules: RULES });
+  await PageLog.reset(7, 'marca.com');
+  await PageLog.setMatchedUntil(7, 0);
+  await ask({ type: 'page-poll', tabId: 7 });
+  await ask({ type: 'page-poll', tabId: 7 });
+  assert.strictEqual((await PageLog.read(7)).blocked['ads.example.com'].n, 1);
+});
+
+test('page-poll no vuelve a leer el archivo de reglas para una regla ya resuelta', async () => {
+  const matched = [{ tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } }];
+  const { ask, PageLog, fetched } = withPageLog({ matched, rules: RULES });
+  await PageLog.reset(7, 'marca.com');
+  await PageLog.setMatchedUntil(7, 0);
+  await ask({ type: 'page-poll', tabId: 7 });
+  matched.push({ tabId: 7, timeStamp: 200, rule: { ruleId: 10, rulesetId: 'anuncios' } });
+  await ask({ type: 'page-poll', tabId: 7 });
+  assert.strictEqual(fetched.length, 1);
+});
+
+test('page-poll con depurador de reglas no consulta nada y dice que va bien', async () => {
+  const matched = [{ tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } }];
+  const { ask, PageLog } = withPageLog({ debug: true, matched, rules: RULES });
+  assert.deepStrictEqual(await ask({ type: 'page-poll', tabId: 7 }), { ok: true });
+  assert.strictEqual(await PageLog.read(7), null);
+});
+
+test('page-poll responde ok:false si Chrome rechaza la consulta, sin excepción sin capturar', async () => {
+  const { ask, chrome } = withPageLog();
+  chrome.declarativeNetRequest.getMatchedRules = async () => { throw new Error('quota'); };
+  assert.deepStrictEqual(await ask({ type: 'page-poll', tabId: 7 }), { ok: false });
+});
+
+test('al empezar a cargar una pestaña se reinicia su registro con el sitio nuevo', async () => {
+  const { listeners, PageLog } = withPageLog();
+  await PageLog.addBlocked(7, 'a.com');
+  await PageLog.addCookie(7, '_ga', 'a.com');
+  listeners.tabUpdated(7, { status: 'loading', url: 'https://www.marca.com/x?y=1' }, { url: 'https://www.marca.com/x?y=1' });
+  await tick();
+  const record = await PageLog.read(7);
+  assert.strictEqual(record.host, 'www.marca.com');
+  assert.deepStrictEqual([Object.keys(record.blocked), record.cookies], [[], []]);
+});
+
+test('una pestaña que no es web se reinicia con el sitio vacío', async () => {
+  const { listeners, PageLog } = withPageLog();
+  listeners.tabUpdated(7, { status: 'loading', url: 'chrome://extensions/' }, { url: 'chrome://extensions/' });
+  listeners.tabUpdated(8, { status: 'loading', url: 'no es una url' }, {});
+  await tick();
+  assert.strictEqual((await PageLog.read(7)).host, '');
+  assert.strictEqual((await PageLog.read(8)).host, '');
+});
+
+test('otros cambios de la pestaña no reinician su registro', async () => {
+  const { listeners, PageLog } = withPageLog();
+  await PageLog.addBlocked(7, 'a.com');
+  // Un iframe que carga tarde vuelve a poner la pestaña en «loading» sin cambiar su dirección.
+  listeners.tabUpdated(7, { status: 'loading' }, { url: 'https://www.marca.com/' });
+  listeners.tabUpdated(7, { status: 'complete' }, { url: 'https://www.marca.com/' });
+  listeners.tabUpdated(7, { title: 'Marca' }, { url: 'https://www.marca.com/' });
+  await tick();
+  assert.strictEqual((await PageLog.read(7)).blocked['a.com'].n, 1);
+});
+
+test('al cerrar la pestaña se borra su registro', async () => {
+  const { listeners, PageLog } = withPageLog();
+  await PageLog.addBlocked(7, 'a.com');
+  listeners.tabRemoved(7);
+  await tick();
+  assert.strictEqual(await PageLog.read(7), null);
+});
+
+test('dos consultas solapadas no cuentan dos veces lo mismo', async () => {
+  const matched = [{ tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } }];
+  const { ask, PageLog } = withPageLog({ matched, rules: RULES });
+  await PageLog.reset(7, 'marca.com');
+  await PageLog.setMatchedUntil(7, 0);
+  await Promise.all([ask({ type: 'page-poll', tabId: 7 }), ask({ type: 'page-poll', tabId: 7 })]);
+  assert.strictEqual((await PageLog.read(7)).blocked['ads.example.com'].n, 1);
+});
+
+test('una consulta en vuelo no mete en la página nueva lo de la anterior', async () => {
+  const matched = [{ tabId: 7, timeStamp: 100, rule: { ruleId: 10, rulesetId: 'anuncios' } }];
+  const { ask, PageLog, chrome, listeners } = withPageLog({ matched, rules: RULES });
+  await PageLog.reset(7, 'marca.com');
+  await PageLog.setMatchedUntil(7, 0);
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const original = chrome.declarativeNetRequest.getMatchedRules;
+  chrome.declarativeNetRequest.getMatchedRules = async (query) => { await gate; return original(query); };
+  const pending = ask({ type: 'page-poll', tabId: 7 });
+  listeners.tabUpdated(7, { status: 'loading', url: 'https://otra.com/' }, { url: 'https://otra.com/' });
+  await tick();
+  release();
+  await pending;
+  const record = await PageLog.read(7);
+  assert.strictEqual(record.host, 'otra.com');
+  assert.deepStrictEqual(Object.keys(record.blocked), []);
+});
