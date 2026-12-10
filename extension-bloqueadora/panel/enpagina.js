@@ -21,7 +21,18 @@
     show(byId('page-lists'), false);
   }
 
-  function row(name, extra, count) {
+  // Pide a background.js permitir (o dejar de permitir) un dominio solo en esta página.
+  function action(label, title, site, domain, allowed) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.title = title;
+    button.addEventListener('click', () => {
+      Promise.resolve(chrome.runtime.sendMessage({ type: 'allow', domain, site, allowed, tabId: tab.id })).catch(() => {});
+    });
+    return button;
+  }
+
+  function row(name, extra, count, button) {
     const item = document.createElement('li');
     const label = document.createElement('span');
     label.textContent = name;
@@ -33,9 +44,12 @@
       kind.textContent = extra;
       item.append(kind);
     }
-    const total = document.createElement('b');
-    total.textContent = `×${count.toLocaleString('es')}`;
-    item.append(total);
+    if (count !== undefined) {
+      const total = document.createElement('b');
+      total.textContent = `×${count.toLocaleString('es')}`;
+      item.append(total);
+    }
+    if (button) item.append(button);
     return item;
   }
 
@@ -52,13 +66,25 @@
     byId(title).textContent = `${text} (${rows.length})`;
   }
 
-  function render(host, record) {
+  // Lo permitido en este sitio se ve aunque no se haya bloqueado nada, para poder quitarlo.
+  function renderAllowed(host, allowed) {
+    const mine = allowed.filter((item) => item.site === host);
+    show(byId('allowed-box'), mine.length > 0);
+    if (!mine.length) return;
+    fill(byId('allowed-list'), 'allowed-title', 'Permitidos en este sitio',
+      mine.map(({ domain }) => row(domain, '', undefined, action('Quitar', `Quitar ${domain} de este sitio`, host, domain, false))), '');
+  }
+
+  function render(host, record, allowed) {
     byId('page-host').textContent = host;
+    renderAllowed(host, allowed);
     const blocked = Object.entries(record?.blocked || {}).sort((a, b) => b[1].n - a[1].n);
     const cookies = (record?.cookies || []).slice().sort((a, b) => b.n - a.n);
     if (!blocked.length && !cookies.length) return say('Todavía no se ha bloqueado nada en esta página.');
     show(byId('page-note'), false);
-    fill(byId('blocked-list'), 'blocked-title', 'Scripts y peticiones bloqueados', blocked.map(([name, { n, type }]) => row(name, type, n)), 'Nada bloqueado en la red en esta página.');
+    fill(byId('blocked-list'), 'blocked-title', 'Scripts y peticiones bloqueados', blocked.map(([name, { n, type }]) => row(name, type, n,
+      // Un patrón de dirección no es un dominio: no se puede permitir por nombre.
+      name.startsWith('patrón: ') ? null : action('Permitir', `Permitir ${name} en ${host}`, host, name, true))), 'Nada bloqueado en la red en esta página.');
     fill(byId('cookies-list'), 'cookies-title', 'Cookies borradas', cookies.map(({ name, domain, n }) => row(name, domain, n)), 'Ninguna cookie borrada en esta página.');
     show(byId('page-lists'), true);
   }
@@ -72,12 +98,15 @@
     tab = current;
     if (!isWeb(tab)) {
       byId('page-host').textContent = '';
+      show(byId('allowed-box'), false);
       return say('Abre una página web para ver qué se bloquea.');
     }
     const key = `page:${tab.id}`;
     const stored = await chrome.storage.session.get(key);
     if (mine !== latest) return;
-    render(new URL(tab.url).hostname, stored[key]);
+    const { allowed } = await chrome.storage.local.get('allowed');
+    if (mine !== latest) return;
+    render(new URL(tab.url).hostname, stored[key], Array.isArray(allowed) ? allowed : []);
   }
 
   // Sin el depurador, Chrome solo dice qué regla saltó: se le pregunta de vez en cuando.
@@ -107,6 +136,9 @@
 
   chrome.storage.session.onChanged.addListener((changes) => {
     if (tab && changes[`page:${tab.id}`]) refresh();
+  });
+  chrome.storage.local.onChanged.addListener((changes) => {
+    if (changes.allowed) refresh();
   });
   chrome.tabs.onActivated.addListener(() => { refresh(); });
   chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {

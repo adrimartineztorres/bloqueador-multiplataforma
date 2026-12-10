@@ -6,10 +6,10 @@ const { ROOT, loadScript, tick } = require('./helpers');
 const { FakeElement } = require('./fake-dom');
 const { fakeSession } = require('./fake-session');
 
-const IDS = ['page-host', 'page-note', 'page-limit', 'page-lists', 'blocked-title', 'blocked-list', 'cookies-title', 'cookies-list'];
+const IDS = ['allowed-box', 'allowed-title', 'allowed-list', 'page-host', 'page-note', 'page-limit', 'page-lists', 'blocked-title', 'blocked-list', 'cookies-title', 'cookies-list'];
 const WEB = { id: 7, url: 'https://www.marca.com/futbol?x=1' };
 
-function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true } } = {}) {
+function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, allowed = [] } = {}) {
   const nodes = Object.fromEntries(IDS.map((id) => [id, new FakeElement(id.endsWith('list') || id === 'page-lists' ? 'ul' : 'div')]));
   const session = fakeSession();
   if (record) session.data.set('page:7', record);
@@ -20,6 +20,7 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true } } =
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const state = { tab };
+  const local = { data: { allowed } };
   loadScript('panel/enpagina.js', {
     document: { getElementById: (id) => nodes[id], createElement: (tag) => new FakeElement(tag) },
     setTimeout: (fn, ms) => { timeouts.push({ fn, ms }); return 100 + timeouts.length; },
@@ -31,14 +32,18 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true } } =
         query: async () => (state.query ? state.query() : (state.tab ? [state.tab] : [])),
         onActivated: on('activated'), onUpdated: on('updated'),
       },
-      storage: { session: { get: session.get, onChanged: session.onChanged } },
+      storage: {
+        session: { get: session.get, onChanged: session.onChanged },
+        local: { get: async (key) => ({ [key]: local.data[key] }), onChanged: on('localChanged') },
+      },
       runtime: { sendMessage: async (message) => { sent.push({ ...message }); return typeof answer === 'function' ? answer() : answer; } },
     },
   });
-  return { nodes, session, sent, intervals, timeouts, cleared, listeners, state, set: (value) => session.set({ 'page:7': value }) };
+  return { nodes, session, local, sent, intervals, timeouts, cleared, listeners, state, set: (value) => session.set({ 'page:7': value }) };
 }
 
-const rowsOf = (list) => list.children.map((row) => row.textContent);
+// Los botones de la fila no cuentan como texto de la fila.
+const rowsOf = (list) => list.children.map((row) => row.text + row.children.filter((c) => c.tag !== 'button').map((c) => c.textContent).join(' '));
 const record = (blocked, cookies = []) => ({ host: 'www.marca.com', blocked, cookies, matchedUntil: 0 });
 
 test('muestra el sitio y las dos listas con su cuenta, de más a menos', async () => {
@@ -191,4 +196,44 @@ test('una lista sin nada lo dice en una fila en vez de quedar como un hueco', as
   await tick();
   assert.deepStrictEqual(rowsOf(onlyCookies.nodes['blocked-list']), ['Nada bloqueado en la red en esta página.']);
   assert.strictEqual(onlyCookies.nodes['blocked-title'].textContent, 'Scripts y peticiones bloqueados (0)');
+});
+
+test('cada dominio bloqueado tiene un botón «Permitir» que lo permite solo en este sitio; los patrones no', async () => {
+  const view = pagePanel({ record: record({ 'a.com': { n: 2 }, 'patrón: /ads/x': { n: 1 } }) });
+  await tick();
+  const [first, second] = view.nodes['blocked-list'].children;
+  const button = first.button('Permitir a.com en www.marca.com');
+  assert.ok(button);
+  assert.strictEqual(second.find((n) => n.tag === 'button'), null);
+  button.click();
+  await tick();
+  assert.deepStrictEqual(view.sent.filter((m) => m.type === 'allow'), [{ type: 'allow', domain: 'a.com', site: 'www.marca.com', allowed: true, tabId: 7 }]);
+});
+
+test('los permitidos en este sitio salen aparte con «Quitar»; los de otros sitios no', async () => {
+  const allowed = [{ domain: 'cdn.ads.net', site: 'www.marca.com' }, { domain: 'x.com', site: 'otro.es' }];
+  const view = pagePanel({ record: record({ 'a.com': { n: 1 } }), allowed });
+  await tick();
+  assert.strictEqual(view.nodes['allowed-box'].hidden, false);
+  assert.strictEqual(view.nodes['allowed-title'].textContent, 'Permitidos en este sitio (1)');
+  assert.deepStrictEqual(rowsOf(view.nodes['allowed-list']), ['cdn.ads.net']);
+  view.nodes['allowed-list'].children[0].button('Quitar cdn.ads.net de este sitio').click();
+  await tick();
+  assert.deepStrictEqual(view.sent.filter((m) => m.type === 'allow'), [{ type: 'allow', domain: 'cdn.ads.net', site: 'www.marca.com', allowed: false, tabId: 7 }]);
+});
+
+test('sin permisos el recuadro de permitidos está oculto y se repinta si cambian', async () => {
+  const view = pagePanel({ record: record({ 'a.com': { n: 1 } }) });
+  await tick();
+  assert.strictEqual(view.nodes['allowed-box'].hidden, true);
+  view.local.data.allowed = [{ domain: 'a.com', site: 'www.marca.com' }];
+  view.listeners.localChanged({ allowed: {} }, 'local');
+  await tick();
+  assert.strictEqual(view.nodes['allowed-box'].hidden, false);
+});
+
+test('aunque no se haya bloqueado nada se ven los permitidos, para poder quitarlos', async () => {
+  const view = pagePanel({ record: record({}), allowed: [{ domain: 'a.com', site: 'www.marca.com' }] });
+  await tick();
+  assert.strictEqual(view.nodes['allowed-box'].hidden, false);
 });
