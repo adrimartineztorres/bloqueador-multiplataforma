@@ -106,4 +106,4 @@ Firefox no está adaptado: necesitaría `background.scripts`, `browser_specific_
 
 ## Licencias
 
-Ver [AVISOS-LEGALES.md](AVISOS-LEGALES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el estado de la licencia del código propio.
+Ver [AVISOS-LEGALES.md](AVISOS-LEGALES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el código propio bajo licencia MIT ([LICENSE](LICENSE)).
