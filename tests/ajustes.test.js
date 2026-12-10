@@ -154,3 +154,22 @@ test('reanudar desde la lista no intenta recargar si no hay pestaña', async () 
   assert.deepStrictEqual([...store.paused], []);
   assert.deepStrictEqual(reloaded, []);
 });
+
+test('el popup pide comprobar si hay versión nueva y muestra el aviso con su enlace', async () => {
+  const update = { version: '1.9.1', url: 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v1.9.1' };
+  const { nodes, sent, change } = await popup(['update'], {});
+  assert.ok(sent.some((m) => m.type === 'check-update'));
+  assert.strictEqual(nodes.update.hidden, true);
+  await change({ update });
+  assert.strictEqual(nodes.update.hidden, false);
+  assert.strictEqual(nodes.update.href, update.url);
+  assert.match(nodes.update.textContent, /1\.9\.1/);
+  await change({ update: undefined });
+  assert.strictEqual(nodes.update.hidden, true);
+});
+
+test('con un aviso ya guardado se ve nada más abrir el popup', async () => {
+  const update = { version: '2.0.0', url: 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v2.0.0' };
+  const { nodes } = await popup(['update'], { update });
+  assert.strictEqual(nodes.update.hidden, false);
+});
