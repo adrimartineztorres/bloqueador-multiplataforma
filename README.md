@@ -47,6 +47,10 @@ Con «Anuncios y rastreadores» activado (y salvo en los sitios en pausa):
 
 Comprobado en Chrome 158 real: los parámetros se quitan, un servidor local recibe `Sec-GPC: 1`, las direcciones sin parámetros no entran en bucle y el permiso solo afecta al sitio elegido. Los parámetros no se quitan con una expresión regular porque la lista no cabe en los 2 KB que Chrome admite y rechazaría todas las reglas dinámicas, la pausa incluida.
 
+## Aviso de versión nueva
+
+Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de GitHub): como mucho una vez al día consulta la última versión publicada en [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) y, si es mayor, el popup muestra «Hay una versión nueva» con el enlace. La consulta es una petición pública a `api.github.com` sin enviar ningún dato tuyo (GitHub ve tu dirección IP, como en cualquier petición). Instalada desde la Chrome Web Store no consulta nada: Chrome la actualiza solo. El código está en `actualizar.js`.
+
 ## Cookies de rastreo
 
 Con **Borrar cookies de rastreo** (encendido de inicio) las cookies de publicidad y analítica conocidas (lista en `cookies.js`) se borran nada más crearse, aunque pulses «Aceptar». No toca la sesión ni tu respuesta al aviso. La web guarda que aceptaste y puede seguir registrando tu IP y lo que lees; `localStorage` no se limpia.

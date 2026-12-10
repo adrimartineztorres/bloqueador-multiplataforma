@@ -324,3 +324,22 @@ test('una consulta en vuelo no mete en la página nueva lo de la anterior', asyn
   assert.strictEqual(record.host, 'otra.com');
   assert.deepStrictEqual(Object.keys(record.blocked), []);
 });
+
+test('busca versión nueva al instalar, al arrancar y cuando el popup lo pide', async () => {
+  const fake = fakeChrome();
+  let calls = 0;
+  loadScript('background.js', { chrome: fake.chrome, Actualizar: { check: async () => { calls += 1; } } });
+  fake.listeners.installed();
+  fake.listeners.startup();
+  fake.listeners.message({ type: 'check-update' });
+  await tick();
+  assert.strictEqual(calls, 3);
+});
+
+test('si la consulta de versión falla, el resto de la extensión sigue', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome, Actualizar: { check: async () => { throw new Error('sin red'); } } });
+  fake.listeners.installed();
+  await tick();
+  assert.ok(fake.registered.has('youtube'));
+});

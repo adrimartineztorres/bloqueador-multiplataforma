@@ -262,3 +262,20 @@
   log = (await chrome.storage.local.get('log')).log || [];
   render();
 })();
+
+// Aviso de versión nueva: solo existe si la extensión está descomprimida (lo decide background.js).
+(async () => {
+  const link = document.getElementById('update');
+  if (!link) return;
+  function show(update) {
+    link.hidden = !update;
+    if (!update) return;
+    link.textContent = `Hay una versión nueva: ${update.version}`;
+    link.href = update.url;
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.update) show(changes.update.newValue);
+  });
+  Promise.resolve(chrome.runtime.sendMessage({ type: 'check-update' })).catch(() => {});
+  show((await chrome.storage.local.get('update')).update);
+})();

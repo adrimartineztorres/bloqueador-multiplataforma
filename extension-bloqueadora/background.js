@@ -2,7 +2,7 @@
 'use strict';
 
 // Sitios a los que EasyList pide no aplicar la ocultación genérica (generado).
-globalThis.importScripts?.('cosmetic/excepciones.js', 'cookies.js', 'pagina.js');
+globalThis.importScripts?.('cosmetic/excepciones.js', 'cookies.js', 'pagina.js', 'actualizar.js');
 
 const RULESETS = ['bloqueo', 'anuncios', 'privacidad'];
 const WEB = ['http://*/*', 'https://*/*'];
@@ -402,6 +402,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'cosmetic') hideForSite(sender).catch((error) => console.warn('Bloqueador:', error));
   if (message?.type === 'log') record(message.kind, message.detail);
+  if (message?.type === 'check-update') checkUpdate();
   if (message?.type === 'allow') setAllowed(message).catch((error) => console.warn('Bloqueador:', error));
   if (message?.type === 'pause') setPaused(message).catch((error) => console.warn('Bloqueador:', error));
 });
@@ -440,8 +441,12 @@ chrome.tabs?.onRemoved?.addListener((tabId) => {
   globalThis.PageLog?.remove(tabId).catch((error) => console.warn('Bloqueador:', error));
 });
 
-chrome.runtime.onInstalled.addListener(apply);
-chrome.runtime.onStartup.addListener(apply);
+// Aviso de versión nueva (solo cuando está descomprimida; lo decide actualizar.js).
+function checkUpdate() {
+  Promise.resolve(globalThis.Actualizar?.check()).catch((error) => console.warn('Bloqueador:', error));
+}
+chrome.runtime.onInstalled.addListener(() => { apply(); checkUpdate(); });
+chrome.runtime.onStartup.addListener(() => { apply(); checkUpdate(); });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.settings) apply();
 });
