@@ -1,6 +1,6 @@
 name: Actualizar listas
 
-# Cada lunes baja EasyList y EasyPrivacy, regenera las reglas y, si cambian y los tests pasan,
+# Cada lunes baja EasyList, EasyPrivacy y la lista de avisos de cookies, regenera las reglas y, si cambian y los tests pasan,
 # sube una rama «listas/AAAA-MM-DD» y, si el repositorio lo permite, abre una Pull Request.
 # No publica nada ni sube la versión.
 on:
@@ -25,6 +25,7 @@ jobs:
           mkdir "$RUNNER_TEMP/listas"
           curl -fsSL --retry 3 https://easylist.to/easylist/easylist.txt -o "$RUNNER_TEMP/listas/easylist.txt"
           curl -fsSL --retry 3 https://easylist.to/easylist/easyprivacy.txt -o "$RUNNER_TEMP/listas/easyprivacy.txt"
+          curl -fsSL --retry 3 https://secure.fanboy.co.nz/fanboy-cookiemonster.txt -o "$RUNNER_TEMP/listas/cookies.txt"
       - name: Regenera las reglas
         run: node herramientas/convertir-lista.js "$RUNNER_TEMP/listas"
       - name: ¿Ha cambiado algo?

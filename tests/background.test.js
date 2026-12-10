@@ -49,7 +49,7 @@ test('al instalar registra YouTube y Twitch en MAIN y document_start', async () 
   loadScript('background.js', { chrome: fake.chrome });
   fake.listeners.installed();
   await tick();
-  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['log', 'ocultar', 'sitios', 'sponsor', 'twitch', 'youtube']);
+  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['avisos', 'log', 'ocultar', 'sitios', 'sponsor', 'twitch', 'youtube']);
   for (const script of [fake.registered.get('youtube'), fake.registered.get('twitch')]) {
     assert.strictEqual(script.world, 'MAIN');
     assert.strictEqual(script.runAt, 'document_start');
@@ -65,7 +65,8 @@ test('desactivar un módulo lo desregistra y desactivar la red quita las reglas'
   fake.store.settings = { network: false, youtube: false, twitch: true };
   fake.listeners.changed({ settings: {} }, 'local');
   await tick();
-  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['log', 'sponsor', 'twitch']);
+  // Los avisos de cookies tienen su propio interruptor y siguen activos.
+  assert.deepStrictEqual([...fake.registered.keys()].sort(), ['avisos', 'log', 'sitios', 'sponsor', 'twitch']);
   assert.strictEqual(fake.rulesets.has('bloqueo'), false);
 });
 
@@ -77,7 +78,7 @@ test('eventos simultáneos no duplican registros', async () => {
   fake.listeners.startup();
   await tick();
   assert.deepStrictEqual(errors, []);
-  assert.strictEqual(fake.registered.size, 6);
+  assert.strictEqual(fake.registered.size, 7);
 });
 
 test('una entrada de NO_GENERIC acabada en punto no genera patrón de exclusión', async () => {
@@ -93,7 +94,7 @@ test('un sitio pausado acabado en punto o mal formado no genera patrones inváli
   loadScript('background.js', { chrome: fake.chrome, NO_GENERIC: [] });
   fake.listeners.installed();
   await tick();
-  assert.strictEqual(fake.registered.size, 6);
+  assert.strictEqual(fake.registered.size, 7);
   for (const script of fake.registered.values()) {
     assert.deepStrictEqual([...script.excludeMatches], ['*://*.ejemplo.com/*', '*://*.marca.com/*']);
   }
@@ -342,4 +343,69 @@ test('si la consulta de versión falla, el resto de la extensión sigue', async 
   fake.listeners.installed();
   await tick();
   assert.ok(fake.registered.has('youtube'));
+});
+
+test('los avisos de cookies llevan su propia hoja, solo en el marco principal, y se apagan con su interruptor', async () => {
+  const fake = fakeChrome();
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  const script = fake.registered.get('avisos');
+  assert.deepStrictEqual([...script.css], ['cosmetic/avisos.css']);
+  assert.strictEqual(script.allFrames, false);
+  assert.strictEqual(script.runAt, 'document_start');
+  fake.store.settings = { avisos: false };
+  fake.listeners.changed({ settings: {} }, 'local');
+  await tick();
+  assert.strictEqual(fake.registered.has('avisos'), false);
+  assert.ok(fake.registered.has('ocultar'));
+});
+
+test('los avisos de cookies funcionan aunque se apague el bloqueo de anuncios, y la hoja de anuncios no', async () => {
+  const fake = fakeChrome({ settings: { network: false } });
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  assert.ok(fake.registered.has('avisos'));
+  assert.ok(fake.registered.has('sitios')); // Trae los selectores propios de cada sitio.
+  assert.strictEqual(fake.registered.has('ocultar'), false);
+});
+
+test('los sitios en pausa tampoco ocultan avisos de cookies', async () => {
+  const fake = fakeChrome({ paused: ['marca.com'] });
+  loadScript('background.js', { chrome: fake.chrome });
+  fake.listeners.installed();
+  await tick();
+  assert.deepStrictEqual([...fake.registered.get('avisos').excludeMatches], ['*://*.marca.com/*']);
+});
+
+function cosmetic({ settings, sites, banners }) {
+  const fake = fakeChrome({ settings });
+  const inserted = [];
+  fake.chrome.scripting.insertCSS = async (options) => inserted.push(options);
+  loadScript('background.js', {
+    chrome: fake.chrome,
+    fetch: async (url) => ({ json: async () => (url.includes('avisos-sitios') ? banners : sites) }),
+  });
+  const run = async (url) => { fake.listeners.message({ type: 'cosmetic' }, { url, tab: { id: 4 }, frameId: 0 }); await tick(); };
+  return { inserted, run };
+}
+
+test('los selectores de avisos de cookies de cada sitio se suman a los de anuncios, sin repetir', async () => {
+  const { inserted, run } = cosmetic({ sites: { 'uno.com': ['.a', '#x'] }, banners: { 'uno.com': ['#cookies', '#x'], 'otro.com': ['#z'] } });
+  await run('https://www.uno.com/');
+  assert.strictEqual(inserted.length, 1);
+  assert.strictEqual(inserted[0].css, '.a{display:none!important}\n#x{display:none!important}\n#cookies{display:none!important}');
+});
+
+test('con los avisos apagados no se leen ni se aplican sus selectores de sitio', async () => {
+  const { inserted, run } = cosmetic({ settings: { avisos: false }, sites: { 'uno.com': ['.a'] }, banners: { 'uno.com': ['#cookies'] } });
+  await run('https://uno.com/');
+  assert.strictEqual(inserted[0].css, '.a{display:none!important}');
+});
+
+test('con el bloqueo de anuncios apagado solo se aplican los selectores de avisos', async () => {
+  const { inserted, run } = cosmetic({ settings: { network: false }, sites: { 'uno.com': ['.a'] }, banners: { 'uno.com': ['#cookies'] } });
+  await run('https://uno.com/');
+  assert.strictEqual(inserted[0].css, '#cookies{display:none!important}');
 });

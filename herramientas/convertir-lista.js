@@ -1,6 +1,6 @@
-// Convierte listas en formato Adblock (EasyList, EasyPrivacy) a reglas de Chrome y CSS.
+// Convierte listas en formato Adblock (EasyList, EasyPrivacy, Cookie List) a reglas de Chrome y CSS.
 // Ante la duda se descarta el filtro: es mejor dejar pasar un anuncio que romper una web.
-// Uso: node herramientas/convertir-lista.js <carpeta con easylist.txt y easyprivacy.txt>
+// Uso: node herramientas/convertir-lista.js <carpeta con easylist.txt, easyprivacy.txt y cookies.txt>
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -157,10 +157,11 @@ function convert(text) {
 
 const hideCss = (selectors) => selectors.map((selector) => `${selector}{display:none!important}`).join('\n');
 
-const USAGE = 'Uso: node herramientas/convertir-lista.js <carpeta con easylist.txt y easyprivacy.txt>';
+const USAGE = 'Uso: node herramientas/convertir-lista.js <carpeta con easylist.txt, easyprivacy.txt y cookies.txt>';
 
 // Lee y comprueba una lista. Si algo falla lanza un error y no se escribe nada.
-function readList(source, list) {
+// La lista de avisos de cookies solo aporta selectores para ocultar: sus reglas de red no se usan.
+function readList(source, list, { cosmeticOnly = false } = {}) {
   const file = path.join(source, `${list}.txt`);
   let text;
   try {
@@ -172,7 +173,11 @@ function readList(source, list) {
     throw new Error(`${list}.txt no es una lista Adblock (debe empezar por «[Adblock»). ¿La descarga falló?`);
   }
   const result = convert(text);
-  if (!result.rules.length) throw new Error(`${list}.txt no da ninguna regla. ¿La descarga está incompleta?`);
+  if (cosmeticOnly) {
+    if (!result.generic.length && !Object.keys(result.sites).length) throw new Error(`${list}.txt no da ningún selector. ¿La descarga está incompleta?`);
+  } else if (!result.rules.length) {
+    throw new Error(`${list}.txt no da ninguna regla. ¿La descarga está incompleta?`);
+  }
   return { text, result };
 }
 
@@ -190,6 +195,7 @@ function build(source, root = path.join(__dirname, '..', 'extension-bloqueadora'
   // Primero se leen y convierten las dos listas; solo después se escribe.
   const lists = [['easylist', 'anuncios'], ['easyprivacy', 'privacidad']]
     .map(([list, name]) => ({ list, name, ...readList(source, list) }));
+  const cookies = { list: 'cookies', ...readList(source, 'cookies', { cosmeticOnly: true }) };
 
   const own = path.join(__dirname, '..', 'extension-bloqueadora', 'rules.json');
   const total = lists.reduce((sum, { result }) => sum + result.rules.length, JSON.parse(fs.readFileSync(own, 'utf8')).length);
@@ -204,6 +210,14 @@ function build(source, root = path.join(__dirname, '..', 'extension-bloqueadora'
     console.log(`${list}: ${result.rules.length} reglas`);
   }
 
+  // Avisos de cookies: aparte, para poder apagarlos y no cargar su hoja si no se quieren.
+  write('cosmetic/avisos.css', `${hideCss(cookies.result.generic)}\n`);
+  write('cosmetic/avisos-sitios.json', JSON.stringify(Object.fromEntries(
+    Object.entries(cookies.result.sites).map(([domain, selectors]) => [domain, [...new Set(selectors)]]),
+  )));
+  versions.push(`cookies ${/^! Version: (\S+)/m.exec(cookies.text)?.[1] || '?'}`);
+  console.log(`avisos de cookies: ${cookies.result.generic.length} genéricos, ${Object.keys(cookies.result.sites).length} sitios`);
+
   write('cosmetic/generico.css', `${hideCss([...generic])}\n`);
   for (const domain of Object.keys(sites)) sites[domain] = [...new Set(sites[domain])];
   write('cosmetic/sitios.json', JSON.stringify(sites));
@@ -211,6 +225,8 @@ function build(source, root = path.join(__dirname, '..', 'extension-bloqueadora'
   write('rules/AVISO.txt', `Las reglas de anuncios.json, privacidad.json y la carpeta cosmetic/ se generan a partir de
 EasyList y EasyPrivacy, (c) The EasyList authors, https://easylist.to/
 Licencia CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
+Los avisos de cookies (avisos.css y avisos-sitios.json) salen de la Easylist Cookie List,
+(c) The EasyList authors, licencia CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 Se han convertido al formato de Chrome y se han omitido los filtros que no se pueden expresar.
 Versiones: ${versions.join(', ')}
 `);

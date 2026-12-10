@@ -1,12 +1,15 @@
 // YouTube, mundo MAIN, document_start.
 // Nivel 1: quita los anuncios de las respuestas antes de que las lea el reproductor.
 // Nivel 2: si aun así empieza un anuncio, lo silencia, lo salta y restaura el estado.
+// Además quita el aviso «los bloqueadores de anuncios no están permitidos», de las respuestas y de la pantalla.
 (() => {
   'use strict';
 
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
   const API = /\/youtubei\/v1\/(player|get_watch|next|reel\/reel_item_watch)\b/;
-  const MENTIONS_ADS = /"(adPlacements|playerAds|adSlots|adBreakHeartbeatParams)"/;
+  const MENTIONS_ADS = /"(adPlacements|playerAds|adSlots|adBreakHeartbeatParams|enforcementMessageViewModel|bkaEnforcementMessageViewModel)"/;
+  // Mensajes con los que YouTube avisa de que detecta un bloqueador.
+  const ENFORCEMENT_KEYS = ['enforcementMessageViewModel', 'bkaEnforcementMessageViewModel'];
 
   // Aviso para el registro (lo recoge content/log-bridge.js).
   function report(kind) {
@@ -25,6 +28,12 @@
     } else if (data && typeof data === 'object') {
       for (const key of AD_KEYS) {
         if (key in data) removed = delete data[key];
+      }
+      const messages = data.auxiliaryUi && data.auxiliaryUi.messageRenderers;
+      if (messages && typeof messages === 'object') {
+        for (const key of ENFORCEMENT_KEYS) {
+          if (key in messages) removed = delete messages[key] || removed;
+        }
       }
       if (data.playerResponse) removed = strip(data.playerResponse) || removed;
     }
@@ -133,6 +142,7 @@
     'ytd-rich-item-renderer:has(ytd-ad-slot-renderer)',
     'ytd-in-feed-ad-layout-renderer',
     'ytd-banner-promo-renderer',
+    'ytd-enforcement-message-view-model',
     'ytd-promoted-sparkles-web-renderer',
     '#masthead-ad',
     '#player-ads',
@@ -217,8 +227,33 @@
     check();
   }
 
-  document.addEventListener('yt-navigate-finish', () => attach());
-  document.addEventListener('DOMContentLoaded', () => attach());
+  // Si el aviso llega a pintarse, se quita, se libera la página y se reanuda el vídeo que pausó.
+  let popupWatcher = null;
+  function dismissEnforcement() {
+    try {
+      const message = document.querySelector('ytd-enforcement-message-view-model');
+      if (!message) return;
+      (message.closest('tp-yt-paper-dialog') || message).remove();
+      for (const backdrop of document.querySelectorAll('tp-yt-iron-overlay-backdrop.opened')) backdrop.classList.remove('opened');
+      if (document.body) document.body.style.overflow = '';
+      const video = document.querySelector('video');
+      if (video && video.paused && !video.ended) video.play().catch(() => {});
+    } catch {
+      // Si YouTube cambia su página, el resto de la extensión sigue.
+    }
+  }
+
+  function watchPopups() {
+    if (popupWatcher) return;
+    const container = document.querySelector?.('ytd-popup-container');
+    if (!container) return;
+    popupWatcher = new MutationObserver(dismissEnforcement);
+    popupWatcher.observe(container, { childList: true, subtree: true });
+    dismissEnforcement();
+  }
+
+  document.addEventListener('yt-navigate-finish', () => { attach(); watchPopups(); });
+  document.addEventListener('DOMContentLoaded', () => { attach(); watchPopups(); });
   addEventListener('pagehide', detach);
   addEventListener('pageshow', () => attach());
   attach();
