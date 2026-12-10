@@ -25,6 +25,7 @@
     const item = document.createElement('li');
     const label = document.createElement('span');
     label.textContent = name;
+    label.title = name;
     item.append(label);
     if (extra) {
       const kind = document.createElement('span');
