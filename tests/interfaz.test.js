@@ -29,7 +29,7 @@ function background(store = {}) {
           addRules.forEach((rule) => dynamic.set(rule.id, rule));
         },
       },
-      tabs: { reload: async (id) => reloaded.push({ id, rules: dynamic.size }) },
+      tabs: { reload: async (id) => reloaded.push({ id, rules: dynamic.size, paused: dynamic.has(1) }) },
     },
   });
   const pause = async (host, paused) => {
@@ -43,19 +43,19 @@ test('pausar un sitio permite sus peticiones, excluye los scripts y recarga la p
   const { store, dynamic, registered, reloaded, pause } = background();
   await pause('youtube.com', true);
   assert.deepStrictEqual([...store.paused], ['youtube.com']);
-  const [rule] = [...dynamic.values()];
+  const rule = dynamic.get(1);
   assert.strictEqual(rule.action.type, 'allowAllRequests');
   assert.deepStrictEqual([...rule.condition.requestDomains], ['youtube.com']);
   assert.ok(rule.priority > 1);
   assert.deepStrictEqual([...registered.get('youtube').excludeMatches], ['*://*.youtube.com/*']);
-  assert.deepStrictEqual(reloaded, [{ id: 3, rules: 1 }]); // Recarga con la regla ya puesta.
+  assert.deepStrictEqual(reloaded, [{ id: 3, rules: dynamic.size, paused: true }]); // Recarga con la regla ya puesta.
 });
 
 test('reanudar quita la regla y las exclusiones', async () => {
   const { store, dynamic, registered, pause } = background({ paused: ['marca.com'] });
   await pause('marca.com', false);
   assert.deepStrictEqual([...store.paused], []);
-  assert.strictEqual(dynamic.size, 0);
+  assert.strictEqual(dynamic.has(1), false);
   assert.strictEqual(registered.get('youtube').excludeMatches, undefined);
 });
 
@@ -63,7 +63,7 @@ test('reanudar en un subdominio quita la pausa del dominio que lo cubre', async 
   const { store, dynamic, pause } = background({ paused: ['marca.com', 'otro.es'] });
   await pause('foro.marca.com', false);
   assert.deepStrictEqual([...store.paused], ['otro.es']);
-  assert.deepStrictEqual([...[...dynamic.values()][0].condition.requestDomains], ['otro.es']);
+  assert.deepStrictEqual([...dynamic.get(1).condition.requestDomains], ['otro.es']);
 });
 
 test('una dirección IP se excluye sin comodín, que Chrome rechazaría', async () => {

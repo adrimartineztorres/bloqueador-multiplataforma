@@ -37,6 +37,16 @@ Viene activado: se puede apagar en el popup con **Saltar patrocinios** (recarga 
 
 Se bloquea el sistema de mensajes de Google (`fundingchoicesmessages.google.com`) en todas las webs, con el interruptor **Anuncios y avisos**. Algunas webs usan ese sistema también para su aviso de cookies, que tampoco saldrá. Los avisos hechos con otro sistema no quedan cubiertos.
 
+## Privacidad en las direcciones y las cabeceras
+
+Con «Anuncios y rastreadores» activado (y salvo en los sitios en pausa):
+
+- **Enlaces limpios:** al abrir una página se quitan de la dirección los parámetros de rastreo (`utm_*`, `fbclid`, `gclid`, `msclkid`…). La lista está en `background.js` (`TRACKING_PARAMS`).
+- **«No me rastrees»:** todas las peticiones llevan la cabecera `Sec-GPC: 1` (Global Privacy Control).
+- **Permitir en esta página:** junto a cada dominio bloqueado del panel hay un botón «Permitir» que lo deja pasar solo en ese sitio y recarga la pestaña; los permitidos salen arriba con «Quitar». Máximo 100. No se puede permitir una fila «patrón: …».
+
+Comprobado en Chrome 158 real: los parámetros se quitan, un servidor local recibe `Sec-GPC: 1`, las direcciones sin parámetros no entran en bucle y el permiso solo afecta al sitio elegido. Los parámetros no se quitan con una expresión regular porque la lista no cabe en los 2 KB que Chrome admite y rechazaría todas las reglas dinámicas, la pausa incluida.
+
 ## Cookies de rastreo
 
 Con **Borrar cookies de rastreo** (encendido de inicio) las cookies de publicidad y analítica conocidas (lista en `cookies.js`) se borran nada más crearse, aunque pulses «Aceptar». No toca la sesión ni tu respuesta al aviso. La web guarda que aceptaste y puede seguir registrando tu IP y lo que lees; `localStorage` no se limpia.

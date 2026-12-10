@@ -38,6 +38,16 @@ const SCRIPTS = {
 
 // Sitios en pausa: una regla permite todo lo que cargan y los scripts no entran en ellos.
 const PAUSE_RULE = 1;
+const PARAMS_RULE = 2; // Quita parámetros de rastreo de las direcciones.
+const GPC_RULE = 3; // Envía «no me rastrees».
+const ALLOW_FIRST = 10; // Permisos del usuario: ids de 10 a 10 + ALLOW_LIMIT - 1.
+const ALLOW_LIMIT = 100;
+const TRACKING_PARAMS = [
+  'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'utm_name',
+  'fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'twclid', 'ttclid', 'li_fat_id',
+  'yclid', 'mc_eid', 'mc_cid', '_hsenc', '_hsmi', 'igshid', 'mkt_tok', 'vero_id',
+];
+const ALL_TYPES = ['main_frame', 'sub_frame', 'script', 'image', 'stylesheet', 'xmlhttprequest', 'ping', 'media', 'font', 'object', 'websocket', 'other'];
 const excludePattern = (host) => (/^[\d.]+$|^\[/.test(host) ? `*://${host}/*` : `*://*.${host}/*`);
 // Un patrón mal formado haría fallar el registro de todos los scripts a la vez.
 const isDomain = (host) => typeof host === 'string' && host.split('.').every(Boolean);
@@ -45,6 +55,11 @@ const isDomain = (host) => typeof host === 'string' && host.split('.').every(Boo
 const covers = (host, item) => host === item || host.endsWith(`.${item}`);
 // «marca.com.» y «marca.com» son el mismo sitio.
 const trimDot = (host) => String(host).replace(/\.$/, '');
+
+async function allowedList() {
+  const list = (await chrome.storage.local.get('allowed')).allowed;
+  return Array.isArray(list) ? list.filter((item) => isDomain(item?.domain) && isDomain(item?.site)).slice(0, ALLOW_LIMIT) : [];
+}
 
 async function applySettings() {
   const stored = await chrome.storage.local.get('settings');
@@ -54,14 +69,43 @@ async function applySettings() {
     settings.network ? { enableRulesetIds: RULESETS } : { disableRulesetIds: RULESETS },
   );
   const paused = (await chrome.storage.local.get('paused')).paused?.map(trimDot).filter(isDomain) || [];
-  await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: [PAUSE_RULE],
-    addRules: paused.length ? [{
+  const allowed = settings.network ? await allowedList() : [];
+  const addRules = [];
+  if (paused.length) {
+    addRules.push({
       id: PAUSE_RULE,
       priority: 100,
       action: { type: 'allowAllRequests' },
       condition: { requestDomains: paused, resourceTypes: ['main_frame', 'sub_frame'] },
-    }] : [],
+    });
+  }
+  if (settings.network) {
+    addRules.push(
+      {
+        id: PARAMS_RULE,
+        priority: 1,
+        action: { type: 'redirect', redirect: { transform: { queryTransform: { removeParams: TRACKING_PARAMS } } } },
+        // Sin regexFilter: la lista no cabe en los 2 KB que Chrome admite y rechazaría TODAS las reglas dinámicas.
+        // Chrome no redirige a la misma dirección, así que las que no llevan parámetros no dan vueltas.
+        condition: { resourceTypes: ['main_frame'] },
+      },
+      {
+        id: GPC_RULE,
+        priority: 1,
+        action: { type: 'modifyHeaders', requestHeaders: [{ header: 'Sec-GPC', operation: 'set', value: '1' }] },
+        condition: { resourceTypes: ALL_TYPES },
+      },
+    );
+  }
+  allowed.forEach(({ domain, site }, index) => addRules.push({
+    id: ALLOW_FIRST + index,
+    priority: 50,
+    action: { type: 'allow' },
+    condition: { requestDomains: [domain], initiatorDomains: [site] },
+  }));
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [PAUSE_RULE, PARAMS_RULE, GPC_RULE, ...Array.from({ length: ALLOW_LIMIT }, (_, i) => ALLOW_FIRST + i)],
+    addRules,
   });
   // El número de peticiones bloqueadas lo cuenta el navegador y lo pinta en el icono.
   await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
@@ -184,6 +228,17 @@ async function setPaused({ host: rawHost, paused, tabId }) {
   await chrome.storage.local.set({ paused: paused ? [...others, host] : others });
   await apply();
   // Desde la lista de sitios en pausa puede no haber pestaña que recargar.
+  if (tabId !== undefined) await chrome.tabs.reload(tabId);
+}
+
+// «Permitir este dominio en este sitio»: una excepción del usuario, no una pausa de todo el sitio.
+async function setAllowed({ domain, site, allowed, tabId }) {
+  if (!isDomain(domain) || !isDomain(site) || /[^a-z0-9.-]/i.test(domain + site)) return;
+  const list = (await chrome.storage.local.get('allowed')).allowed || [];
+  const others = list.filter((item) => !(item.domain === domain && item.site === site));
+  if (allowed && others.length >= ALLOW_LIMIT) return;
+  await chrome.storage.local.set({ allowed: allowed ? [...others, { domain, site }] : others });
+  await apply();
   if (tabId !== undefined) await chrome.tabs.reload(tabId);
 }
 
@@ -347,6 +402,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'cosmetic') hideForSite(sender).catch((error) => console.warn('Bloqueador:', error));
   if (message?.type === 'log') record(message.kind, message.detail);
+  if (message?.type === 'allow') setAllowed(message).catch((error) => console.warn('Bloqueador:', error));
   if (message?.type === 'pause') setPaused(message).catch((error) => console.warn('Bloqueador:', error));
 });
 
