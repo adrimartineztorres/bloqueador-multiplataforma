@@ -4,4 +4,4 @@ Licencia CC BY-SA 3.0: https://creativecommons.org/licenses/by-sa/3.0/
 Los avisos de cookies (avisos.css y avisos-sitios.json) salen de la Easylist Cookie List,
 (c) The EasyList authors, licencia CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 Se han convertido al formato de Chrome y se han omitido los filtros que no se pueden expresar.
-Versiones: easylist 202612111050, easyprivacy 202612111050, cookies ?
+Versiones: easylist 202612112315, easyprivacy 202612112331, cookies ?
