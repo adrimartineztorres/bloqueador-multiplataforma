@@ -29,6 +29,14 @@
     return [...new Uint8Array(digest).slice(0, 2)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
   }
 
+  // Lo que llega del servidor no es de fiar: tiempos numéricos, finitos y ordenados, y categoría conocida.
+  function validSegment(item) {
+    const range = item?.segment;
+    return Array.isArray(range) && range.length === 2 && range.every(Number.isFinite)
+      && range[0] >= 0 && range[1] > range[0]
+      && typeof item.UUID === 'string' && Object.hasOwn(CATEGORIES, item.category);
+  }
+
   // Se envían 4 caracteres del hash; la respuesta trae varios vídeos y se filtra aquí.
   async function fetchSegments(videoId, categories) {
     const query = new URLSearchParams({ categories: JSON.stringify(categories), actionTypes: '["skip"]' });
@@ -38,7 +46,7 @@
     if (response.status === 404) return []; // Nadie ha marcado tramos.
     if (!response.ok) throw new Error('SponsorBlock no ha respondido bien');
     const match = (await response.json()).find((video) => video.videoID === videoId);
-    return (match?.segments || []).filter((item) => item.actionType === 'skip');
+    return (match?.segments || []).filter((item) => item.actionType === 'skip' && validSegment(item));
   }
 
   // Identificador anónimo para aportar. No se crea hasta el primer envío o voto.

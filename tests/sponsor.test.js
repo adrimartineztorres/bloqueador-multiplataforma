@@ -863,3 +863,19 @@ test('un tramo que acaba después del vídeo se salta una sola vez', async () =>
   assert.strictEqual(view.at(200), 200);
   assert.strictEqual(view.messages.length, 1, 'un solo salto anotado');
 });
+
+test('los tramos del servidor con datos inválidos se descartan', async () => {
+  const bueno = seg(10, 20);
+  const respuesta = new Response(JSON.stringify([{ videoID: 'abc', segments: [
+    bueno,
+    seg('0', 5), seg(0, NaN), seg(null, 5), seg(-3, 5), seg(20, 10), seg(5, 5),
+    seg(1, 2, { UUID: 5 }), seg(1, 2, { category: '__proto__' }), seg(1, 2, { category: 'inventada' }),
+    { actionType: 'skip', category: 'sponsor', UUID: 'x', segment: [1] },
+  ] }]));
+  const { SponsorAPI } = loadScript('content/sponsor-api.js', {
+    fetch: async () => respuesta, crypto: webcrypto, AbortSignal, TextEncoder, Uint8Array,
+  });
+  const tramos = await SponsorAPI.fetchSegments('abc', ['sponsor']);
+  assert.deepStrictEqual(tramos.map((t) => t.UUID), ['uuid-1']);
+  assert.deepStrictEqual([...tramos[0].segment], [10, 20]);
+});

@@ -71,3 +71,9 @@ test('el puente solo reenvía avisos conocidos de la propia ventana, sin texto d
   send(null);
   assert.deepStrictEqual(sent.map((m) => ({ ...m })), [{ type: 'log', kind: 'yt-removed' }]);
 });
+
+test('el puente limita los avisos por segundo para que una página no inunde el registro', () => {
+  const { sent, send } = bridge();
+  for (let i = 0; i < 500; i += 1) send({ bloqueador: 'yt-skipped' });
+  assert.strictEqual(sent.length, 20);
+});
