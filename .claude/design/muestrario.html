@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Muestrario · Sistema de diseño</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- CSS REAL de la extensión: lo que ves aquí es lo que se publica. -->
+  <link rel="stylesheet" href="../../extension-bloqueadora/popup/popup.css">
+  <style>
+    /* Solo maquetación del muestrario; no es parte del sistema. */
+    body { width: auto; max-width: 980px; margin: 0 auto; padding: 24px 16px; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, 300px); gap: 24px; align-items: start; }
+    .marco { padding: 16px; border: 1px dashed var(--line); border-radius: 8px; }
+    .marco > h2 { margin: 0 0 12px; color: var(--soft); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    .paleta { display: grid; grid-template-columns: repeat(auto-fill, 140px); gap: 8px; }
+    .muestra { padding: 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+    .muestra i { display: block; height: 36px; margin-bottom: 6px; border-radius: 4px; border: 1px solid var(--line); }
+    .muestra code { color: var(--soft); }
+    .escala p { margin: 4px 0; color: var(--text); }
+  </style>
+</head>
+<body>
+  <h1>Muestrario del sistema de diseño</h1>
+  <p>Componentes reales con el CSS real del popup. Cambia el tema del sistema para comprobar claro y oscuro. Reglas en <code>README.md</code>.</p>
+
+  <h2>Color</h2>
+  <div class="paleta">
+    <div class="muestra"><i style="background:var(--bg)"></i>--bg</div>
+    <div class="muestra"><i style="background:var(--card)"></i>--card</div>
+    <div class="muestra"><i style="background:var(--text)"></i>--text</div>
+    <div class="muestra"><i style="background:var(--soft)"></i>--soft</div>
+    <div class="muestra"><i style="background:var(--line)"></i>--line</div>
+    <div class="muestra"><i style="background:var(--control)"></i>--control</div>
+    <div class="muestra"><i style="background:var(--fill)"></i>--fill</div>
+    <div class="muestra"><i style="background:var(--accent)"></i>--accent</div>
+    <div class="muestra"><i style="background:var(--big)"></i>--big</div>
+    <div class="muestra"><i style="background:var(--tint-net)"></i>--tint-net</div>
+    <div class="muestra"><i style="background:var(--tint-vid)"></i>--tint-vid</div>
+    <div class="muestra"><i style="background:var(--tint-spo)"></i>--tint-spo</div>
+  </div>
+
+  <h2>Tipografía</h2>
+  <div class="escala">
+    <p style="font-size:40px;font-weight:700;line-height:1.1">40 · Cifra hero</p>
+    <p style="font-size:24px;font-weight:700">24 · Cifra</p>
+    <p style="font-size:16px;font-weight:600">16 · Título de pantalla</p>
+    <p style="font-size:14px;font-weight:600">14 · Título de sección</p>
+    <p style="font-size:14px">14 · Cuerpo y controles</p>
+    <p style="font-size:13px">13 · Dato de lista</p>
+    <p style="font-size:12px;color:var(--soft)">12 · Secundario (mínimo absoluto)</p>
+  </div>
+
+  <h2>Componentes</h2>
+  <div class="rejilla">
+
+    <section class="marco">
+      <h2>Popup · estados del escudo</h2>
+      <header data-state="on">
+        <svg class="shield" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path class="body" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/><path class="mark on" d="M40 66L57 83L90 48"/><path class="mark paused" d="M50 42V80M78 42V80"/><path class="mark off" d="M42 62H86"/></svg>
+        <div><h1>Protegido</h1><div id="host">youtube.com</div></div>
+      </header>
+      <header data-state="paused" style="margin-top:12px">
+        <svg class="shield" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path class="body" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/><path class="mark on" d="M40 66L57 83L90 48"/><path class="mark paused" d="M50 42V80M78 42V80"/><path class="mark off" d="M42 62H86"/></svg>
+        <div><h1>En pausa</h1><div>twitch.tv</div></div>
+      </header>
+      <header data-state="off" style="margin-top:12px">
+        <svg class="shield" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path class="body" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/><path class="mark on" d="M40 66L57 83L90 48"/><path class="mark paused" d="M50 42V80M78 42V80"/><path class="mark off" d="M42 62H86"/></svg>
+        <div><h1>Apagado</h1><div>example.com</div></div>
+      </header>
+    </section>
+
+    <section class="marco">
+      <h2>Cifras + botones</h2>
+      <div class="figures" style="margin-top:0">
+        <div><strong>12</strong><span>en esta página</span></div>
+        <div><strong>3.402</strong><span>en total</span></div>
+      </div>
+      <button type="button" class="primary">Pausar en este sitio</button>
+      <p style="margin:8px 0 4px">Estándar · enlace · deshabilitado</p>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button">Borrar</button>
+        <button type="button" class="link">← Volver</button>
+        <button type="button" disabled>No disponible</button>
+      </div>
+    </section>
+
+    <section class="marco">
+      <h2>Interruptores + aviso</h2>
+      <div class="switches" style="margin-top:0">
+        <label><span><span>Anuncios y avisos</span><small>Bloquea publicidad y rastreadores</small></span><input type="checkbox" role="switch" checked aria-label="Anuncios y avisos"></label>
+        <label><span>YouTube</span><input type="checkbox" role="switch" aria-label="YouTube"></label>
+      </div>
+      <div class="notice"><span>Cambios sin aplicar</span><button type="button">Recargar pestaña</button></div>
+      <nav><button type="button">Estadísticas</button><button type="button">Registro y ajustes</button></nav>
+    </section>
+
+    <section class="marco">
+      <h2>Pestañas + registro</h2>
+      <div class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" role="tab" aria-selected="true">Registro</button>
+        <button type="button" role="tab" aria-selected="false" tabindex="-1">Ajustes</button>
+      </div>
+      <div class="today"><span>Bloqueados hoy</span><strong>1.284</strong></div>
+      <div class="controls">
+        <select aria-label="Filtrar por tipo"><option>Todo</option></select>
+        <input type="search" placeholder="Buscar un dominio" aria-label="Buscar en el registro">
+      </div>
+      <ul>
+        <li class="day">Hoy</li>
+        <li class="entry net"><span>10:42</span><span>doubleclick.net</span><span>3</span></li>
+        <li class="entry vid"><span>10:40</span><span>youtube.com · anuncio</span><span>1</span></li>
+        <li class="entry spo"><span>10:31</span><span>Patrocinio saltado</span><span>1</span></li>
+        <li class="empty">Sin más registros</li>
+      </ul>
+    </section>
+
+  </div>
+</body>
+</html>
