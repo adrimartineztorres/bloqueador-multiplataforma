@@ -47,7 +47,7 @@ body {
 header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .shield {
@@ -108,7 +108,7 @@ p,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin: 14px 0;
+  margin: 16px 0;
   text-align: center;
 }
 
@@ -161,7 +161,7 @@ label {
   justify-content: space-between;
   gap: 12px;
   min-height: 28px;
-  padding: 7px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
 }
@@ -176,7 +176,7 @@ input[role="switch"] {
   width: 44px;
   height: 24px;
   margin: 0;
-  padding: 3px;
+  padding: 4px;
   border-radius: 12px;
   background: var(--control);
   cursor: pointer;
@@ -210,8 +210,8 @@ input[role="switch"]:checked::before {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
-  padding: 6px 8px;
+  margin-top: 8px;
+  padding: 8px;
   border-radius: 8px;
   background: var(--card);
   font-size: 12px;
@@ -242,7 +242,7 @@ nav {
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 8px 0 10px;
+  margin: 8px 0;
 }
 
 .tabs button {
@@ -275,7 +275,7 @@ input[type="search"] {
 .today {
   display: grid;
   justify-items: center;
-  margin: 4px 0 10px;
+  margin: 4px 0 8px;
   color: var(--soft);
   font-size: 12px;
   letter-spacing: 0.04em;
@@ -291,7 +291,7 @@ input[type="search"] {
 
 .controls {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
@@ -328,7 +328,7 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -338,7 +338,7 @@ li > div {
 }
 
 li.day {
-  padding-top: 10px;
+  padding-top: 8px;
   color: var(--soft);
   font-size: 12px;
   font-weight: 600;
@@ -348,7 +348,7 @@ li.entry {
   display: grid;
   grid-template-columns: 40px 1fr 32px;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 8px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -424,8 +424,8 @@ li.empty {
 
 .update {
   display: block;
-  margin-top: 10px;
-  padding: 6px 8px;
+  margin-top: 8px;
+  padding: 8px;
   border-radius: 8px;
   background: var(--card);
   color: var(--accent);
