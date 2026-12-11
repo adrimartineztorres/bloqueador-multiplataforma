@@ -40,6 +40,5 @@ Pasa esta lista **antes de dar por terminado** cualquier cambio visual. Una sola
 
 | Dónde | Desvío | Debe ser |
 |---|---|---|
-| `panel/panel.css` | Cifra con `#7c3aed` en duro; sin tokens ni variables de oscuro | Usar `--accent` y los tokens |
 | `popup.css` | Algunos espacios intermedios (6, 7, 10, 14 px) | Escala 4/8/12/16 al reescribir |
 | `content/sponsor-ui.js` | Estilos en línea con `#444`, `#00d400` | Aceptable en overlays ([02](02-color.md)); no extender |
