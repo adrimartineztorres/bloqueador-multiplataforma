@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://api.github.com https://abacus.jasoncameron.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bloqueador Multi-Plataforma</title>
 <meta name="description" content="Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.">
@@ -57,39 +58,6 @@
 
   <footer>El contador de visitas solo suma una por sesión del navegador y no guarda datos personales.</footer>
 </main>
-<script>
-(function () {
-  var repo = 'adrimartineztorres/bloqueador-multiplataforma';
-  var ns = 'adrimartineztorres-bloqueador', clave = 'visitas';
-  var fmt = function (n) { return Number(n).toLocaleString('es-ES'); };
-  var poner = function (id, v) { document.getElementById(id).textContent = v; };
-
-  // Visitas: una por sesión (hit); si ya se contó, solo se lee (get).
-  var yaContada = false;
-  try { yaContada = sessionStorage.getItem('visita-contada') === '1'; } catch (e) {}
-  fetch('https://abacus.jasoncameron.dev/' + (yaContada ? 'get' : 'hit') + '/' + ns + '/' + clave)
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      poner('visitas', fmt(d.value));
-      try { sessionStorage.setItem('visita-contada', '1'); } catch (e) {}
-    })
-    .catch(function () { poner('visitas', '—'); });
-
-  // Descargas y versión: API pública de GitHub.
-  fetch('https://api.github.com/repos/' + repo + '/releases')
-    .then(function (r) { return r.json(); })
-    .then(function (rel) {
-      var total = 0;
-      rel.forEach(function (r) { (r.assets || []).forEach(function (a) { total += a.download_count; }); });
-      poner('descargas', fmt(total));
-      if (rel[0]) {
-        poner('version', rel[0].tag_name);
-        var zip = (rel[0].assets || []).filter(function (a) { return /\.zip$/.test(a.name); })[0];
-        if (zip) document.getElementById('descargar').href = zip.browser_download_url;
-      }
-    })
-    .catch(function () { poner('descargas', '—'); poner('version', '—'); });
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
