@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const vm = require('node:vm');
 const { loadScript, tick } = require('./helpers');
 
 const PLAYER_URL = 'https://www.youtube.com/youtubei/v1/player?key=x';
@@ -27,7 +28,7 @@ function fakePlayer() {
 
 const posted = [];
 
-function page({ fetch, player, doc } = {}) {
+function page({ fetch, player, doc, globals } = {}) {
   const observers = [];
   const events = {};
   class MutationObserver {
@@ -48,6 +49,7 @@ function page({ fetch, player, doc } = {}) {
     MutationObserver,
     postMessage: (data) => posted.push(data.bloqueador),
     location: { href: 'https://www.youtube.com/watch?v=abc' },
+    ...globals,
     addEventListener: listen,
     document: {
       addEventListener: listen,
@@ -209,6 +211,52 @@ test('quita el aviso también del ytInitialPlayerResponse de la primera carga', 
   const { context } = page();
   context.ytInitialPlayerResponse = structuredClone(ENFORCEMENT);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(context.ytInitialPlayerResponse)), { auxiliaryUi: { messageRenderers: { otro: { ok: 1 } } } });
+});
+
+// --- Valores fijos que dejan sin efecto la detección del bloqueador en el propio reproductor ---
+const run = (context, code) => vm.runInContext(code, context);
+
+test('Object.prototype lleva adBlocksFound a 0 y hasAllowedInstreamAd a true, sin colarse al recorrer objetos', () => {
+  const { context } = page();
+  assert.strictEqual(run(context, '({}).adBlocksFound'), 0);
+  assert.strictEqual(run(context, '({}).hasAllowedInstreamAd'), true);
+  // Aunque YouTube intente cambiarlos, siguen igual.
+  assert.strictEqual(run(context, "const o = {}; o.adBlocksFound = 5; o.hasAllowedInstreamAd = false; o.adBlocksFound + ':' + o.hasAllowedInstreamAd"), '0:true');
+  // No son enumerables: no aparecen en for-in, Object.keys ni JSON.
+  assert.strictEqual(run(context, "const l = []; for (const k in {}) l.push(k); l.length + ':' + Object.keys({}).length + ':' + JSON.stringify({})"), '0:0:{}');
+});
+
+test('cuando YouTube crea yt.config_.openPopupConfig, adBlockMessageViewModel queda en false', () => {
+  const { context } = page();
+  const value = run(context, "window.yt = {}; yt.config_ = { openPopupConfig: { supportedPopups: { adBlockMessageViewModel: true, otro: 1 } } }; [yt.config_.openPopupConfig.supportedPopups.adBlockMessageViewModel, yt.config_.openPopupConfig.supportedPopups.otro].join(':')");
+  assert.strictEqual(value, 'false:1');
+});
+
+test('cuando YouTube crea ytplayer.config.args, raw_player_response.adPlacements queda vacío', () => {
+  const { context } = page();
+  const value = run(context, "window.ytplayer = {}; ytplayer.config = { args: { raw_player_response: { adPlacements: [1, 2], videoDetails: 'v' } } }; JSON.stringify([ytplayer.config.args.raw_player_response.adPlacements, ytplayer.config.args.raw_player_response.videoDetails])");
+  assert.strictEqual(value, '[[],"v"]');
+});
+
+test('si la ruta ya existía al cargar el script, también se fija', () => {
+  const { context } = page({ globals: { yt: { config_: { openPopupConfig: { supportedPopups: { adBlockMessageViewModel: true } } } } } });
+  assert.strictEqual(run(context, 'yt.config_.openPopupConfig.supportedPopups.adBlockMessageViewModel'), false);
+});
+
+// YouTube ya te tiene marcado cuando manda el aviso «bka»: si falta, su reproductor cae en la pantalla
+// genérica «Se ha producido un error» (código 282054944) en vez de mostrar el aviso. Se deja pasar.
+test('el aviso «bka» de YouTube se conserva y el aviso normal sigue quitándose', async () => {
+  const body = {
+    videoDetails: { videoId: 'abc' },
+    adPlacements: [1],
+    auxiliaryUi: { messageRenderers: { bkaEnforcementMessageViewModel: { displayType: 'PLAYER' }, enforcementMessageViewModel: { text: 'aviso' }, otro: { ok: 1 } } },
+  };
+  const { context } = page({ fetch: async () => new Response(JSON.stringify(body), { status: 200 }) });
+  const data = await (await context.fetch(PLAYER_URL)).json();
+  assert.deepStrictEqual(data, {
+    videoDetails: { videoId: 'abc' },
+    auxiliaryUi: { messageRenderers: { bkaEnforcementMessageViewModel: { displayType: 'PLAYER' }, otro: { ok: 1 } } },
+  });
 });
 
 function popupPage({ paused = true } = {}) {
