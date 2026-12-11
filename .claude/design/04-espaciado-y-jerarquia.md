@@ -9,7 +9,7 @@
 | `--space-3` | 12 px | Separación entre bloques relacionados, hueco entre etiqueta e interruptor |
 | `--space-4` | 16 px | **Margen exterior del popup**, separación entre secciones |
 
-Valores intermedios que ya existen (6, 7, 10, 14) son deuda histórica: **no los repliques**; en código nuevo usa la escala.
+El popup ya usa solo la escala (4/8/12/16). No introduzcas valores intermedios (6, 7, 10, 14).
 
 ## Radios
 
