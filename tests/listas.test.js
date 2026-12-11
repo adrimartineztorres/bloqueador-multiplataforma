@@ -257,3 +257,14 @@ test('un selector repetido en las dos listas se guarda una sola vez', (t) => {
   build(source, out);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out, 'cosmetic/sitios.json'), 'utf8')), { 'uno.com': ['.lateral'] });
 });
+
+test('el resumen cuenta reglas añadidas y quitadas sin fiarse de los ids', () => {
+  const { compare, summary } = require('../herramientas/resumen-listas');
+  const block = (id, urlFilter) => ({ id, priority: 1, action: { type: 'block' }, condition: { urlFilter } });
+  const antes = [block(1, 'a'), block(2, 'b'), block(3, 'c')];
+  const ahora = [block(1, 'b'), block(2, 'c'), block(3, 'd')]; // ids renumerados: a sale, d entra
+  assert.deepStrictEqual(compare(antes, ahora), { before: 3, after: 3, added: 1, removed: 1 });
+  assert.match(summary([{ file: 'x.json', before: 3, after: 3, added: 1, removed: 1 }]), /\| `x\.json` \| 3 \| 3 \| \+1 \| −1 \|/);
+  assert.match(summary([{ file: 'x.json', before: 10, after: 10, added: 3, removed: 0 }]), /Cambio grande/);
+  assert.doesNotMatch(summary([{ file: 'x.json', before: 100, after: 101, added: 1, removed: 0 }]), /Cambio grande/);
+});

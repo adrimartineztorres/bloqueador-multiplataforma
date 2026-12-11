@@ -35,6 +35,11 @@ jobs:
       - name: Tests
         if: steps.cambios.outputs.hay == 'si'
         run: node --test "tests/*.test.js"
+      - name: Resume los cambios de reglas
+        if: steps.cambios.outputs.hay == 'si'
+        run: |
+          node herramientas/resumen-listas.js > "$RUNNER_TEMP/resumen.md"
+          cat "$RUNNER_TEMP/resumen.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Sube la rama con las listas nuevas
         if: steps.cambios.outputs.hay == 'si'
         env:
@@ -56,5 +61,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr create --base main --head "$rama" --title "Actualiza EasyList y EasyPrivacy" \
-            --body "Listas regeneradas con \`herramientas/convertir-lista.js\`. Los tests pasan. Si todo va bien: fusiona, sube la versión en \`manifest.json\` y \`sponsor-api.js\`, y crea la etiqueta \`vX.Y.Z\` para publicar la Release."
+          {
+            echo "Listas regeneradas con \`herramientas/convertir-lista.js\`. Los tests pasan."
+            echo
+            cat "$RUNNER_TEMP/resumen.md"
+            echo
+            echo "Si todo va bien: fusiona, sube la versión en \`manifest.json\` y \`sponsor-api.js\`, y crea la etiqueta \`vX.Y.Z\` para publicar la Release."
+          } > "$RUNNER_TEMP/cuerpo.md"
+          gh pr create --base main --head "$rama" --title "Actualiza EasyList y EasyPrivacy" --body-file "$RUNNER_TEMP/cuerpo.md"
