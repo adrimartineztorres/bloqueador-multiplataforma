@@ -1,5 +1,6 @@
 // Resume cuántas reglas cambian al regenerar las listas, para ver de un vistazo si la actualización es normal.
-// Solo informa: no bloquea nada. Uso: node herramientas/resumen-listas.js   (compara con el último commit)
+// Uso: node herramientas/resumen-listas.js   (compara con el último commit)
+// Si algún archivo cambia más del tope, lo apunta en $GITHUB_OUTPUT (grande=si) para que el workflow no suba la rama.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,11 +29,14 @@ function compare(before, after) {
   return { before: before.length, after: after.length, added, removed };
 }
 
+function isBig(rows) {
+  return rows.some(({ before, added, removed }) => before > 0 && (added + removed) / before > BIG_CHANGE);
+}
+
 function summary(rows) {
   const lines = ['### Cambios en las reglas', '', '| Archivo | Antes | Ahora | Añadidas | Quitadas |', '|---|---:|---:|---:|---:|'];
   for (const { file, before, after, added, removed } of rows) lines.push(`| \`${file}\` | ${before} | ${after} | +${added} | −${removed} |`);
-  const big = rows.some(({ before, added, removed }) => before > 0 && (added + removed) / before > BIG_CHANGE);
-  if (big) lines.push('', '⚠️ Cambio grande (más del 20 % de un archivo): mira el diff con calma antes de fusionar.');
+  if (isBig(rows)) lines.push('', '⚠️ Cambio grande (más del 20 % de un archivo): no se sube la rama. Revisa las listas de origen antes de seguir.');
   return lines.join('\n');
 }
 
@@ -51,6 +55,7 @@ if (require.main === module) {
     ...compare(previous(file), JSON.parse(fs.readFileSync(path.join(ROOT, 'extension-bloqueadora', file), 'utf8'))),
   }));
   console.log(summary(rows));
+  if (isBig(rows) && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'grande=si\n');
 }
 
-module.exports = { compare, summary };
+module.exports = { compare, summary, isBig };

@@ -268,3 +268,14 @@ test('el resumen cuenta reglas añadidas y quitadas sin fiarse de los ids', () =
   assert.match(summary([{ file: 'x.json', before: 10, after: 10, added: 3, removed: 0 }]), /Cambio grande/);
   assert.doesNotMatch(summary([{ file: 'x.json', before: 100, after: 101, added: 1, removed: 0 }]), /Cambio grande/);
 });
+
+test('un cambio de más del 20 % marca la actualización como grande y el workflow no sube la rama', () => {
+  const { isBig } = require('../herramientas/resumen-listas');
+  assert.strictEqual(isBig([{ before: 100, added: 21, removed: 0 }]), true);
+  assert.strictEqual(isBig([{ before: 100, added: 10, removed: 10 }]), false);
+  assert.strictEqual(isBig([{ before: 0, added: 50, removed: 0 }]), false); // sin reglas previas no hay con qué comparar
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/listas.yml'), 'utf8');
+  const parar = wf.indexOf("steps.resumen.outputs.grande == 'si'");
+  const subir = wf.indexOf('Sube la rama');
+  assert.ok(parar > 0 && parar < subir, 'el paso que para debe ir antes de subir la rama');
+});
