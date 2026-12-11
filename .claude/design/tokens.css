@@ -1,0 +1,58 @@
+/*
+ * Tokens oficiales del sistema de diseño.
+ * Fuente única de verdad: el :root de extension-bloqueadora/popup/popup.css debe coincidir
+ * con los colores de aquí. Contraste WCAG 2.2 AA: texto 4,5:1 o más, controles 3:1.
+ * Ver .claude/design/02-color.md
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Neutros */
+  --bg: #fff;
+  --card: #f4f4f5;
+  --text: #18181b;
+  --soft: #52525b;
+  --line: #d4d4d8;
+  --control: #71717a;
+
+  /* Acento: relleno (--fill) y texto/trazo (--accent) */
+  --fill: #7c3aed;
+  --accent: #6d28d9;
+
+  /* Capa de contenido */
+  --big: #2f7d4f;
+  --tint-net: #fee2e2;
+  --tint-vid: #e0e7ff;
+  --tint-spo: #dcfce7;
+
+  /* Espacio (base 4 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+
+  /* Radios */
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+  --radius-pill: 12px;
+
+  /* Movimiento */
+  --motion-fast: 0.15s;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18181b;
+    --card: #27272a;
+    --text: #f4f4f5;
+    --soft: #c4c4cc;
+    --line: #3f3f46;
+    --control: #8b8b94;
+    --accent: #c4b5fd;
+    --big: #6ee7a0;
+    --tint-net: #4c1d1d;
+    --tint-vid: #26294d;
+    --tint-spo: #14391f;
+  }
+}
