@@ -21,6 +21,10 @@ Este repositorio mezcla código propio con datos de terceros que tienen sus prop
 - Licencia de los datos: **CC BY-NC-SA 4.0** (https://creativecommons.org/licenses/by-nc-sa/4.0/): atribución, **uso no comercial** y compartir igual.
 - La extensión consulta su API en tiempo de ejecución; no incluye los datos. El cliente (`extension-bloqueadora/content/sponsor-*.js`) es propio y no copia código de SponsorBlock.
 
+## Filtros de uBlock Origin (uAssets)
+- Origen: https://github.com/uBlockOrigin/uAssets — filtros de la comunidad de uBlock Origin (GPL-3.0).
+- Los ajustes que fijan `adBlocksFound`, `hasAllowedInstreamAd`, `adBlockMessageViewModel` y `adPlacements` en la página de YouTube son los mismos que publican esos filtros. En `content/youtube-injector.js` están **escritos de nuevo, con código propio**: no se copia ningún scriptlet ni código de uBlock Origin.
+
 ## Código propio
 El código propio (extensión, pruebas y herramientas) se publica bajo la **licencia MIT**: ver [LICENSE](LICENSE).
 

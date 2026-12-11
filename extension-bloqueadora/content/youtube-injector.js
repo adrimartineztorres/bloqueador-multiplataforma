@@ -7,9 +7,10 @@
 
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
   const API = /\/youtubei\/v1\/(player|get_watch|next|reel\/reel_item_watch)\b/;
-  const MENTIONS_ADS = /"(adPlacements|playerAds|adSlots|adBreakHeartbeatParams|enforcementMessageViewModel|bkaEnforcementMessageViewModel)"/;
-  // Mensajes con los que YouTube avisa de que detecta un bloqueador.
-  const ENFORCEMENT_KEYS = ['enforcementMessageViewModel', 'bkaEnforcementMessageViewModel'];
+  const MENTIONS_ADS = /"(adPlacements|playerAds|adSlots|adBreakHeartbeatParams|enforcementMessageViewModel)"/;
+  // Mensaje con el que YouTube avisa de que detecta un bloqueador. El «bka» no se quita: si falta, el
+  // reproductor de YouTube cae en una pantalla de error genérica (código 282054944) que no podemos cerrar.
+  const ENFORCEMENT_KEYS = ['enforcementMessageViewModel'];
 
   // Aviso para el registro (lo recoge content/log-bridge.js).
   function report(kind) {
@@ -133,6 +134,46 @@
     });
   } catch {
     // Otra extensión ya definió la propiedad: queda el nivel 2.
+  }
+
+  // Valores fijos que dejan sin efecto la detección de bloqueadores del propio reproductor de YouTube.
+  // Los mismos ajustes los publica la comunidad de uBlock Origin como filtros; aquí están escritos de nuevo, sin copiar su código.
+  // Algunos viven dentro de objetos que YouTube crea más tarde: se espera a que aparezcan y se fijan entonces.
+  function pin(object, keys, value) {
+    const [key, ...rest] = keys;
+    try {
+      if (!rest.length) {
+        Object.defineProperty(object, key, { configurable: true, enumerable: true, get: () => value, set() {} });
+        return;
+      }
+      let child = object[key];
+      const follow = (next) => {
+        if (next && typeof next === 'object') pin(next, rest, value);
+      };
+      follow(child);
+      Object.defineProperty(object, key, {
+        configurable: true,
+        enumerable: true,
+        get: () => child,
+        set: (next) => {
+          child = next;
+          follow(next);
+        },
+      });
+    } catch {
+      // Si otra extensión ya bloqueó la propiedad, el resto sigue.
+    }
+  }
+
+  pin(window, ['yt', 'config_', 'openPopupConfig', 'supportedPopups', 'adBlockMessageViewModel'], false);
+  pin(window, ['ytplayer', 'config', 'args', 'raw_player_response', 'adPlacements'], []);
+  // Sin enumerable: no aparecen al recorrer objetos ni al pasarlos a JSON.
+  for (const [name, value] of [['adBlocksFound', 0], ['hasAllowedInstreamAd', true]]) {
+    try {
+      Object.defineProperty(Object.prototype, name, { configurable: true, enumerable: false, get: () => value, set() {} });
+    } catch {
+      // Si no se puede definir, queda el resto de defensas.
+    }
   }
 
   // Anuncios de la interfaz: los oculta el motor CSS, sin coste de JavaScript.
