@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloqueador Multi-Plataforma</title>
+<meta name="description" content="Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.">
+<style>
+  :root { color-scheme: light dark; --fondo:#f6f7fb; --texto:#1b2033; --tarjeta:#fff; --acento:#4f46e5; --suave:#667; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#12141c; --texto:#e8eaf2; --tarjeta:#1c2030; --suave:#9aa3b8; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui,sans-serif; background:var(--fondo); color:var(--texto); }
+  main { max-width:760px; margin:0 auto; padding:56px 20px; }
+  h1 { font-size:2rem; margin:0 0 8px; }
+  p.sub { color:var(--suave); margin:0 0 28px; }
+  .boton { display:inline-block; background:var(--acento); color:#fff; padding:12px 22px; border-radius:10px; text-decoration:none; font-weight:600; }
+  .boton:hover { filter:brightness(1.1); }
+  .enlace { margin-left:14px; color:var(--acento); }
+  .cifras { display:flex; gap:14px; margin:32px 0; flex-wrap:wrap; }
+  .cifra { flex:1; min-width:150px; background:var(--tarjeta); border-radius:12px; padding:16px 20px; }
+  .cifra b { display:block; font-size:1.8rem; }
+  .cifra span { color:var(--suave); font-size:.9rem; }
+  ol, ul { padding-left:1.2em; }
+  footer { margin-top:40px; color:var(--suave); font-size:.85rem; }
+  a { color:var(--acento); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bloqueador Multi-Plataforma</h1>
+  <p class="sub">Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, salta patrocinios y oculta avisos de cookies en YouTube y Twitch.</p>
+
+  <a class="boton" id="descargar" href="https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/latest">Descargar última versión</a>
+  <a class="enlace" href="https://github.com/adrimartineztorres/bloqueador-multiplataforma">Código en GitHub</a>
+
+  <div class="cifras">
+    <div class="cifra"><b id="visitas">…</b><span>visitas a esta página</span></div>
+    <div class="cifra"><b id="descargas">…</b><span>descargas</span></div>
+    <div class="cifra"><b id="version">…</b><span>última versión</span></div>
+  </div>
+
+  <h2>Instalación</h2>
+  <ol>
+    <li>Descarga el zip de la última Release y descomprímelo.</li>
+    <li>Abre <code>chrome://extensions/</code> y activa el <b>Modo de desarrollador</b>.</li>
+    <li>Pulsa <b>Cargar descomprimida</b> y elige la carpeta descomprimida.</li>
+    <li>Recarga las pestañas de YouTube y Twitch abiertas.</li>
+  </ol>
+
+  <h2>Qué hace</h2>
+  <ul>
+    <li>Bloqueo de red con reglas <code>declarativeNetRequest</code>.</li>
+    <li>YouTube: elimina anuncios y, si aparece alguno, lo salta.</li>
+    <li>Twitch: pide un flujo sin anuncios o filtra sus segmentos.</li>
+    <li>Patrocinios con la base de datos de SponsorBlock y ocultación de avisos de cookies.</li>
+  </ul>
+
+  <footer>El contador de visitas solo suma una por sesión del navegador y no guarda datos personales.</footer>
+</main>
+<script>
+(function () {
+  var repo = 'adrimartineztorres/bloqueador-multiplataforma';
+  var ns = 'adrimartineztorres-bloqueador', clave = 'visitas';
+  var fmt = function (n) { return Number(n).toLocaleString('es-ES'); };
+  var poner = function (id, v) { document.getElementById(id).textContent = v; };
+
+  // Visitas: una por sesión (hit); si ya se contó, solo se lee (get).
+  var yaContada = false;
+  try { yaContada = sessionStorage.getItem('visita-contada') === '1'; } catch (e) {}
+  fetch('https://abacus.jasoncameron.dev/' + (yaContada ? 'get' : 'hit') + '/' + ns + '/' + clave)
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      poner('visitas', fmt(d.value));
+      try { sessionStorage.setItem('visita-contada', '1'); } catch (e) {}
+    })
+    .catch(function () { poner('visitas', '—'); });
+
+  // Descargas y versión: API pública de GitHub.
+  fetch('https://api.github.com/repos/' + repo + '/releases')
+    .then(function (r) { return r.json(); })
+    .then(function (rel) {
+      var total = 0;
+      rel.forEach(function (r) { (r.assets || []).forEach(function (a) { total += a.download_count; }); });
+      poner('descargas', fmt(total));
+      if (rel[0]) {
+        poner('version', rel[0].tag_name);
+        var zip = (rel[0].assets || []).filter(function (a) { return /\.zip$/.test(a.name); })[0];
+        if (zip) document.getElementById('descargar').href = zip.browser_download_url;
+      }
+    })
+    .catch(function () { poner('descargas', '—'); poner('version', '—'); });
+})();
+</script>
+</body>
+</html>
