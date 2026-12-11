@@ -36,10 +36,16 @@ jobs:
         if: steps.cambios.outputs.hay == 'si'
         run: node --test "tests/*.test.js"
       - name: Resume los cambios de reglas
+        id: resumen
         if: steps.cambios.outputs.hay == 'si'
         run: |
           node herramientas/resumen-listas.js > "$RUNNER_TEMP/resumen.md"
           cat "$RUNNER_TEMP/resumen.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Para si el cambio es demasiado grande
+        if: steps.resumen.outputs.grande == 'si'
+        run: |
+          echo "::error::Una lista cambia más del 20 %: no se sube la rama. Mira el resumen de esta ejecución."
+          exit 1
       - name: Sube la rama con las listas nuevas
         if: steps.cambios.outputs.hay == 'si'
         env:
