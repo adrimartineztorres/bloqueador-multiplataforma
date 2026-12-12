@@ -112,6 +112,11 @@ p,
   text-align: center;
 }
 
+/* Sin la tarjeta del total, la de la página ocupa la fila. */
+.figures:has([hidden]) {
+  grid-template-columns: 1fr;
+}
+
 .figures > div {
   padding: 8px;
   border-radius: 8px;

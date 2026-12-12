@@ -85,7 +85,7 @@ Sin carpeta muestra cómo usarlo. Si falta una lista o no es válida, avisa y no
 
 ## La ventana del icono
 
-Muestra el sitio actual, lo bloqueado **en esta página** (el mismo número que el icono) y **en total** (desde la última puesta a cero). Son peticiones de anuncios y rastreadores bloqueadas por la red. **Pausar en este sitio** deja pasar todo en ese dominio y sus subdominios, y recarga la pestaña. Arriba dice el estado (Protegido, En pausa, Desactivado), debajo están los interruptores y **Registro y ajustes** abre otra pantalla con dos pestañas: el registro (por días, con búsqueda y filtros) y los ajustes (sitios en pausa con «Reanudar» y categorías de patrocinios). La ventana sigue WCAG 2.2 AA en contraste y teclado, y respeta el modo oscuro, el alto contraste y el movimiento reducido.
+Muestra el sitio actual, lo bloqueado **en esta página** (el mismo número que el icono) y **en total** (desde la última puesta a cero; solo con la extensión cargada descomprimida). Son peticiones de anuncios y rastreadores bloqueadas por la red. **Pausar en este sitio** deja pasar todo en ese dominio y sus subdominios, y recarga la pestaña. Arriba dice el estado (Protegido, En pausa, Desactivado), debajo están los interruptores y **Registro y ajustes** abre otra pantalla con dos pestañas: el registro (por días, con búsqueda y filtros) y los ajustes (sitios en pausa con «Reanudar» y categorías de patrocinios). La ventana sigue WCAG 2.2 AA en contraste y teclado, y respeta el modo oscuro, el alto contraste y el movimiento reducido.
 
 ## Estadísticas en vivo
 

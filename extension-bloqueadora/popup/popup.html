@@ -24,7 +24,7 @@
     <div id="view-main">
     <div class="figures">
       <div><strong id="page">0</strong><span>en esta página</span></div>
-      <div><strong id="total">0</strong><span id="total-label">en total</span></div>
+      <div id="total-card"><strong id="total">0</strong><span id="total-label">en total</span></div>
     </div>
     <button type="button" id="pause" class="primary">Pausar en este sitio</button>
 
@@ -98,11 +98,11 @@
         <div class="controls">
           <select id="filter" aria-label="Filtrar por tipo">
             <option value="all">Todo</option>
-            <option value="network">Red</option>
+            <option id="filter-network" value="network">Red</option>
             <option value="video">Vídeo</option>
             <option value="sponsor">Patrocinios</option>
           </select>
-          <input type="search" id="search" placeholder="Buscar un dominio" aria-label="Buscar en el registro">
+          <input type="search" id="search" placeholder="Buscar" aria-label="Buscar en el registro">
           <button type="button" id="clear" aria-label="Borrar registro">Borrar</button>
         </div>
         <ul id="log" tabindex="0" aria-label="Registro de bloqueos"></ul>
@@ -114,6 +114,11 @@
         <h2>Saltar patrocinios</h2>
         <p>Qué hacer con cada tipo de tramo.</p>
         <div id="categories"></div>
+        <div id="data-section" hidden>
+          <h2>Datos</h2>
+          <p>Has permitido el registro, el borrado de cookies y los patrocinios.</p>
+          <button type="button" id="consent-revoke">Retirar permiso</button>
+        </div>
       </section>
     </div>
   </main>

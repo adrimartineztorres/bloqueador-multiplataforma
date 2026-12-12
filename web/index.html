@@ -7,18 +7,19 @@
 <title>Bloqueador Multi-Plataforma</title>
 <meta name="description" content="Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.">
 <style>
-  :root { color-scheme: light dark; --fondo:#f6f7fb; --texto:#1b2033; --tarjeta:#fff; --acento:#6d28d9; --relleno:#7c3aed; --suave:#667; }
-  @media (prefers-color-scheme: dark) { :root { --fondo:#12141c; --texto:#e8eaf2; --tarjeta:#1c2030; --acento:#c4b5fd; --suave:#9aa3b8; } }
+  :root { color-scheme: light dark; --fondo:#fff; --texto:#18181b; --tarjeta:#f4f4f5; --acento:#6d28d9; --relleno:#7c3aed; --suave:#52525b; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#18181b; --texto:#f4f4f5; --tarjeta:#27272a; --acento:#c4b5fd; --suave:#c4c4cc; } }
   * { box-sizing: border-box; }
   body { margin:0; font:16px/1.6 system-ui,sans-serif; background:var(--fondo); color:var(--texto); }
   main { max-width:760px; margin:0 auto; padding:56px 20px; }
   h1 { font-size:2rem; margin:0 0 8px; }
   p.sub { color:var(--suave); margin:0 0 28px; }
-  .boton { display:inline-block; background:var(--relleno); color:#fff; padding:12px 22px; border-radius:10px; text-decoration:none; font-weight:600; }
-  .boton:hover { filter:brightness(1.1); }
+  .boton { display:inline-block; background:var(--relleno); color:#fff; padding:12px 22px; border-radius:8px; text-decoration:none; font-weight:600; }
+  .boton:hover { text-decoration:underline; }
+  :focus-visible { outline:2px solid var(--acento); outline-offset:2px; }
   .enlace { margin-left:14px; color:var(--acento); }
   .cifras { display:flex; gap:14px; margin:32px 0; flex-wrap:wrap; }
-  .cifra { flex:1; min-width:150px; background:var(--tarjeta); border-radius:12px; padding:16px 20px; }
+  .cifra { flex:1; min-width:150px; background:var(--tarjeta); border-radius:8px; padding:16px 20px; }
   .cifra b { display:block; font-size:1.8rem; }
   .cifra span { color:var(--suave); font-size:.9rem; }
   ol, ul { padding-left:1.2em; }
@@ -45,6 +46,7 @@
     <li>Descarga el zip de la última Release y descomprímelo.</li>
     <li>Abre <code>chrome://extensions/</code> y activa el <b>Modo de desarrollador</b>.</li>
     <li>Pulsa <b>Cargar descomprimida</b> y elige la carpeta descomprimida.</li>
+    <li>Abre el icono de la extensión y responde al aviso <b>Antes de empezar</b>. Si pulsas <b>Aceptar</b> se activan el registro, el borrado de cookies y los patrocinios; el bloqueo funciona igual si no.</li>
     <li>Recarga las pestañas de YouTube y Twitch abiertas.</li>
   </ol>
 

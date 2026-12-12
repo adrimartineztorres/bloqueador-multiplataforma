@@ -7,23 +7,48 @@
   // Estos dos no actúan hasta que se acepta el aviso: desactivados, sin perder lo elegido.
   const NEEDS_CONSENT = ['cookies', 'sponsor'];
   const wanted = {};
+  let confirming = false; // Retirar el permiso borra datos: pide un segundo clic.
   function renderConsent(consent) {
     const byId = (id) => document.getElementById(id);
     if (!byId('consent')) return;
     byId('consent').hidden = consent !== undefined;
     byId('consent-off').hidden = consent !== false;
+    if (byId('data-section')) byId('data-section').hidden = consent !== true;
+    if (byId('consent-revoke')) byId('consent-revoke').textContent = 'Retirar permiso';
+    confirming = false;
     for (const input of inputs) {
       if (!NEEDS_CONSENT.includes(input.name)) continue;
       input.disabled = consent !== true;
       input.checked = consent === true && wanted[input.name];
     }
   }
-  const answer = (consent) => chrome.storage.local.set({ consent });
+  async function answer(consent) {
+    await chrome.storage.local.set({ consent });
+    // Los scripts de patrocinios entran al recargar: se ofrece, como al cambiar un interruptor.
+    if (consent && notice) notice.hidden = false;
+    // El botón pulsado desaparece: el foco pasa a algo que sigue a la vista.
+    const pause = document.getElementById('pause');
+    (pause && !pause.disabled ? pause : document.getElementById('gear'))?.focus();
+  }
   document.getElementById('consent-accept')?.addEventListener('click', () => answer(true));
   document.getElementById('consent-decline')?.addEventListener('click', () => answer(false));
+  const revoke = document.getElementById('consent-revoke');
+  revoke?.addEventListener('click', async () => {
+    if (!confirming) {
+      confirming = true;
+      revoke.textContent = 'Confirmar: retirar y borrar el registro';
+      return;
+    }
+    // Primero el permiso, para que no se vuelva a anotar nada mientras se borra.
+    await answer(false);
+    await chrome.storage.local.set({ log: [], stats: null });
+    await chrome.storage.session?.clear();
+    document.getElementById('back')?.focus();
+  });
   document.getElementById('consent-review')?.addEventListener('click', () => {
     document.getElementById('consent').hidden = false;
     document.getElementById('consent-off').hidden = true;
+    document.getElementById('consent-accept')?.focus();
   });
   const notice = document.getElementById('notice');
   document.getElementById('reload')?.addEventListener('click', () => {
@@ -91,14 +116,9 @@
     // Instalada desde la tienda no llegan los bloqueos de red: un 0 fijo engañaría.
     const dnr = chrome.declarativeNetRequest;
     const noNetworkData = Boolean(dnr && !dnr.onRuleMatchedDebug);
-    if (noNetworkData) {
-      byId('total').textContent = '—';
-      byId('total').title = 'Chrome no da este dato a las extensiones instaladas';
-    } else {
-      byId('total').textContent = ((stats?.ads || 0) + (stats?.trackers || 0)).toLocaleString('es');
-    }
-    const label = byId('total-label');
-    if (label) label.textContent = noNetworkData ? 'total no disponible' : 'en total';
+    const card = byId('total-card');
+    if (card) card.hidden = noNetworkData;
+    byId('total').textContent = ((stats?.ads || 0) + (stats?.trackers || 0)).toLocaleString('es');
     byId('pause').textContent = isPaused ? 'Reanudar en este sitio' : 'Pausar en este sitio';
   }
 
@@ -279,6 +299,9 @@
     }
   }
 
+  // Instalada desde la tienda no se anotan dominios: ese filtro saldría siempre vacío.
+  const network = byId('filter-network');
+  if (network) network.hidden = Boolean(chrome.declarativeNetRequest && !chrome.declarativeNetRequest.onRuleMatchedDebug);
   byId('search')?.addEventListener('input', render);
   byId('filter')?.addEventListener('change', render);
   byId('clear').addEventListener('click', () => chrome.storage.local.set({ log: [] }));
