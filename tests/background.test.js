@@ -6,7 +6,7 @@ const { fakeSession } = require('./fake-session');
 const OWN = { id: 'ext', url: 'chrome-extension://ext/popup/popup.html' }; // Remitente: el popup o el panel.
 
 function fakeChrome(initial = {}) {
-  const store = { ...initial };
+  const store = { consent: true, ...initial };
   const registered = new Map();
   const rulesets = new Set(['bloqueo']);
   const listeners = {};

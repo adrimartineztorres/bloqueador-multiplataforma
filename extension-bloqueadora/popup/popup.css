@@ -151,8 +151,40 @@ button:disabled {
   color: #fff;
 }
 
+.consent {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.consent h2 {
+  margin: 0;
+}
+
+.consent p {
+  margin: 8px 0 0;
+}
+
+.consent-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .switches {
   margin-top: 12px;
+}
+
+input[role="switch"]:disabled {
+  border: 1px dashed var(--control);
+  background: var(--card);
+  cursor: default;
+}
+
+input[role="switch"]:disabled::before {
+  background: var(--control);
 }
 
 label {

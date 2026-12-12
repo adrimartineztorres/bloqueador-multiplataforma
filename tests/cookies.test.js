@@ -17,6 +17,7 @@ test('se bloquea el sistema de mensajes antibloqueo de Google en cualquier web',
 const cookie = (name, domain = '.20minutos.es') => ({ name, domain, path: '/', secure: true, storeId: '0' });
 
 function setup(store = {}, jar = [], cookies = {}, tabs = []) {
+  store.consent ??= true;
   const listeners = {};
   const removed = [];
   const reloaded = [];

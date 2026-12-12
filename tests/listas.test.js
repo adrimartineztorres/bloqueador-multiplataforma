@@ -156,6 +156,7 @@ test('el conversor con listas válidas escribe las reglas, la ocultación y el a
 });
 
 function background({ store = {}, sites = {} } = {}) {
+  store.consent ??= true;
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const registered = new Map();

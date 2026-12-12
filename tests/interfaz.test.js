@@ -4,6 +4,7 @@ const { loadScript, tick } = require('./helpers');
 const { FakeElement } = require('./fake-dom');
 
 function background(store = {}) {
+  store.consent ??= true;
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const dynamic = new Map();
