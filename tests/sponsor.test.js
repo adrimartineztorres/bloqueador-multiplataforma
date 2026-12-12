@@ -879,3 +879,15 @@ test('los tramos del servidor con datos inválidos se descartan', async () => {
   assert.deepStrictEqual(tramos.map((t) => t.UUID), ['uuid-1']);
   assert.deepStrictEqual([...tramos[0].segment], [10, 20]);
 });
+
+test('al retirar el permiso deja de saltar y de consultar sin esperar a recargar', async () => {
+  const { at, navigate, calls, bar, player, changed } = page();
+  await loaded(bar);
+  const antes = calls.length;
+  changed({ consent: { newValue: false } }, 'local');
+  assert.strictEqual(at(11), 11);
+  navigate('video2');
+  await tick();
+  assert.strictEqual(calls.length, antes);
+  assert.strictEqual(player.button('Patrocinios'), null);
+});

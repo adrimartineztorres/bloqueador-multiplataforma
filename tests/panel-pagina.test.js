@@ -20,7 +20,7 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, al
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const state = { tab };
-  const local = { data: { allowed } };
+  const local = { data: { allowed, consent: true } };
   loadScript('panel/enpagina.js', {
     document: { getElementById: (id) => nodes[id], createElement: (tag) => new FakeElement(tag) },
     setTimeout: (fn, ms) => { timeouts.push({ fn, ms }); return 100 + timeouts.length; },

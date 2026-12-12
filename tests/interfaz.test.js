@@ -74,7 +74,7 @@ test('una dirección IP se excluye sin comodín, que Chrome rechazaría', async 
 });
 
 async function popup({ url = 'https://www.marca.com/futbol', badge = '23', store = {}, declarativeNetRequest } = {}) {
-  const nodes = Object.fromEntries(['host', 'page', 'total', 'total-label', 'pause', 'gear', 'options', 'state', 'status'].map((id) => [id, new FakeElement('div')]));
+  const nodes = Object.fromEntries(['host', 'page', 'total', 'total-label', 'total-card', 'pause', 'gear', 'options', 'state', 'status'].map((id) => [id, new FakeElement('div')]));
   nodes.options.hidden = true;
   const sent = [];
   let changed;
@@ -135,22 +135,16 @@ test('un dominio que solo termina igual no cuenta como pausado', async () => {
   assert.strictEqual(nodes.pause.textContent, 'Pausar en este sitio');
 });
 
-test('instalada desde la tienda, el total enseña una raya en vez de un 0 fijo', async () => {
+test('instalada desde la tienda, la tarjeta del total no se enseña: no hay dato', async () => {
   const { nodes } = await popup({ store: { stats: { ads: 0, trackers: 0 } }, declarativeNetRequest: {} });
-  assert.strictEqual(nodes.total.textContent, '—');
-  assert.strictEqual(nodes.total.title, 'Chrome no da este dato a las extensiones instaladas');
+  assert.strictEqual(nodes['total-card'].hidden, true);
 });
 
 test('cargada descomprimida, el total sigue enseñando la cifra', async () => {
   const dnr = { onRuleMatchedDebug: { addListener: () => {} } };
   const { nodes } = await popup({ store: { stats: { ads: 5, trackers: 2 } }, declarativeNetRequest: dnr });
   assert.strictEqual(nodes.total.textContent, (7).toLocaleString('es'));
-  assert.strictEqual(nodes['total-label'].textContent, 'en total');
-});
-
-test('sin dato de red, el rótulo bajo la raya dice que el total no está disponible', async () => {
-  const { nodes } = await popup({ declarativeNetRequest: {} });
-  assert.strictEqual(nodes['total-label'].textContent, 'total no disponible');
+  assert.strictEqual(nodes['total-card'].hidden, false);
 });
 
 test('en un sitio pausado, el nombre del sitio lo indica', async () => {

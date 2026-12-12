@@ -19,6 +19,7 @@
   let sending = null; // Envío en curso: impide publicar dos veces.
   let loadState = 'loading'; // Consulta de tramos: 'loading', 'ready', 'error' u 'off' (sin categorías).
   let loading = null; // Consulta en curso: solo se aplica la última.
+  let revoked = false; // Se retiró el permiso de datos con la pestaña ya abierta.
 
   const ui = globalThis.SponsorUI.create({
     onToggle: () => togglePanel(),
@@ -289,6 +290,7 @@
   // `refresh`: mismo vídeo con otras categorías. Se conservan el borrador, el estado,
   // el panel, el envío en curso y los tramos que el usuario pidió ver («Deshacer»).
   async function load(refresh = false) {
+    if (revoked) return;
     const id = currentId();
     if (!refresh && id === videoId) return;
     const request = {};
@@ -350,8 +352,21 @@
   // Sin argumentos: el objeto de evento no debe tomarse como `refresh`.
   document.addEventListener('yt-navigate-finish', () => load());
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local' || !changes.categories) return;
-    load(true);
+    if (area !== 'local') return;
+    if (changes.consent) {
+      revoked = changes.consent.newValue !== true;
+      // Se olvida el vídeo y se quita todo del reproductor.
+      videoId = null;
+      loading = null;
+      segments = [];
+      panelOpen = false;
+      sending = null;
+      hideNotice();
+      ui.unmount();
+      load();
+    } else if (changes.categories) {
+      load(true);
+    }
   });
   load();
 })();

@@ -27,6 +27,7 @@
     const button = document.createElement('button');
     button.textContent = label;
     button.title = title;
+    button.setAttribute('aria-label', title); // Todos dicen «Permitir»: el nombre los distingue.
     button.addEventListener('click', () => {
       Promise.resolve(chrome.runtime.sendMessage({ type: 'allow', domain, site, allowed, tabId: tab.id })).catch(() => {});
     });
@@ -77,6 +78,8 @@
   }
 
   function render(host, record, allowed) {
+    // Repintar destruye el botón con el foco: se recuerda cuál era para devolvérselo.
+    const focused = document.activeElement?.title;
     byId('page-host').textContent = host;
     renderAllowed(host, allowed);
     const blocked = Object.entries(record?.blocked || {}).sort((a, b) => b[1].n - a[1].n);
@@ -88,6 +91,10 @@
       DOMAIN_NAME.test(name) ? action('Permitir', `Permitir ${name} en ${host}`, host, name, true) : null)), 'Nada bloqueado en la red en esta página.');
     fill(byId('cookies-list'), 'cookies-title', 'Cookies borradas', cookies.map(({ name, domain, n }) => row(name, domain, n)), 'Ninguna cookie borrada en esta página.');
     show(byId('page-lists'), true);
+    if (!focused) return;
+    ['allowed-list', 'blocked-list']
+      .flatMap((id) => [...byId(id).querySelectorAll('button')])
+      .find((button) => button.title === focused)?.focus();
   }
 
   // Si se lanzan varios repintados, solo vale el último: una respuesta lenta no pisa a la nueva.
@@ -107,6 +114,16 @@
     if (mine !== latest) return;
     const { allowed } = await chrome.storage.local.get('allowed');
     if (mine !== latest) return;
+    const { consent } = await chrome.storage.local.get('consent');
+    if (mine !== latest) return;
+    if (consent !== true) {
+      // Sin permiso no se anota: decir «nada bloqueado» sería falso. El aviso del panel ya lo explica.
+      byId('page-host').textContent = new URL(tab.url).hostname;
+      renderAllowed(new URL(tab.url).hostname, Array.isArray(allowed) ? allowed : []);
+      show(byId('page-note'), false);
+      show(byId('page-lists'), false);
+      return;
+    }
     render(new URL(tab.url).hostname, stored[key], Array.isArray(allowed) ? allowed : []);
   }
 
@@ -139,7 +156,7 @@
     if (tab && changes[`page:${tab.id}`]) refresh();
   });
   chrome.storage.local.onChanged.addListener((changes) => {
-    if (changes.allowed) refresh();
+    if (changes.allowed || changes.consent) refresh();
   });
   chrome.tabs.onActivated.addListener(() => { refresh(); });
   chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
