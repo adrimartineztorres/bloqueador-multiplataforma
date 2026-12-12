@@ -245,3 +245,8 @@ test('solo los nombres que son un dominio llevan «Permitir»: ni los grupos, ni
   const withButton = view.nodes['blocked-list'].children.filter((row) => row.find((n) => n.tag === 'button')).map((row) => row.children[0].textContent);
   assert.deepStrictEqual(withButton.sort(), ['203.0.113.7', 'a.com']);
 });
+
+test('lo marcado como oculto no se ve aunque su clase fije «display»', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension-bloqueadora', 'panel', 'panel.css'), 'utf8');
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+});
