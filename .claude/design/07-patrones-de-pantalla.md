@@ -23,6 +23,8 @@ Plantillas para cada tipo de superficie. Un diseño nuevo debe encajar en una de
 └──────────────────────────────┘
 ```
 
+Mientras no se haya respondido, la tarjeta de consentimiento ([05](05-componentes.md)) va bajo la acción principal y antes de los interruptores.
+
 Reglas: orden fijo de arriba abajo (ver [04](04-espaciado-y-jerarquia.md)); una sola acción principal; los ajustes extensos van a la vista secundaria, no al popup principal.
 
 ## B. Vista secundaria (Registro y ajustes)

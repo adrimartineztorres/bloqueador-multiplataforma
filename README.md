@@ -13,6 +13,10 @@ La extensión está en `extension-bloqueadora/`. Requiere Chrome 118 o superior 
 
 Tras modificar el código, pulsa el botón de recargar en la tarjeta de la extensión y recarga la pestaña.
 
+## Consentimiento de datos
+
+La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacidad.html`.
+
 ## Cómo funciona
 
 | Módulo | Archivo | Técnica |

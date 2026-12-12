@@ -57,6 +57,10 @@ El **tipo** se indica con tinte de fila (`.net`, `.vid`, `.spo`) **y** con el fi
 
 `.notice` dentro de `role="status"`: fila flexible, fondo `--card`, radio 8, padding 6/8, 12 px; texto a la izquierda y **una** acción a la derecha. Aparece solo cuando hay algo que decir y se oculta con `hidden`.
 
+## Tarjeta de consentimiento
+
+`section.consent`: fondo `--card`, radio 8, padding 8, texto de 12 px. Título (`h2`), párrafos que dicen qué datos se usan y a quién se envían, enlace a la política y **dos botones estándar del mismo peso** (`.consent-actions`). Sin relleno violeta: ninguna de las dos respuestas se empuja. Los interruptores que dependen de la respuesta quedan deshabilitados (borde discontinuo, fondo `--card`, pulgar `--control`) con el motivo a la vista.
+
 ## Campo de búsqueda y selector
 
 - `<input type="search">` y `<select>`: borde `--control`, radio 6 (4 px dentro de `.controls`), 32 px de alto, `font: inherit`.

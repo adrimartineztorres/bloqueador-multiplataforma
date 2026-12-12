@@ -4,6 +4,27 @@
 (async () => {
   const OFF_BY_DEFAULT = [];
   const inputs = [...document.querySelectorAll('input[type="checkbox"]')];
+  // Estos dos no actúan hasta que se acepta el aviso: desactivados, sin perder lo elegido.
+  const NEEDS_CONSENT = ['cookies', 'sponsor'];
+  const wanted = {};
+  function renderConsent(consent) {
+    const byId = (id) => document.getElementById(id);
+    if (!byId('consent')) return;
+    byId('consent').hidden = consent !== undefined;
+    byId('consent-off').hidden = consent !== false;
+    for (const input of inputs) {
+      if (!NEEDS_CONSENT.includes(input.name)) continue;
+      input.disabled = consent !== true;
+      input.checked = consent === true && wanted[input.name];
+    }
+  }
+  const answer = (consent) => chrome.storage.local.set({ consent });
+  document.getElementById('consent-accept')?.addEventListener('click', () => answer(true));
+  document.getElementById('consent-decline')?.addEventListener('click', () => answer(false));
+  document.getElementById('consent-review')?.addEventListener('click', () => {
+    document.getElementById('consent').hidden = false;
+    document.getElementById('consent-off').hidden = true;
+  });
   const notice = document.getElementById('notice');
   document.getElementById('reload')?.addEventListener('click', () => {
     chrome.tabs.reload();
@@ -12,11 +33,18 @@
   try {
     const { settings = {} } = await chrome.storage.local.get('settings');
     for (const input of inputs) {
-      input.checked = settings[input.name] ?? !OFF_BY_DEFAULT.includes(input.name);
+      wanted[input.name] = settings[input.name] ?? !OFF_BY_DEFAULT.includes(input.name);
+      input.checked = wanted[input.name];
       input.addEventListener('change', () => {
-        const next = Object.fromEntries(inputs.map((item) => [item.name, item.checked]));
-        chrome.storage.local.set({ settings: next });
+        wanted[input.name] = input.checked;
+        chrome.storage.local.set({ settings: { ...wanted } });
         if (notice) notice.hidden = false;
+      });
+    }
+    if (document.getElementById('consent')) {
+      renderConsent((await chrome.storage.local.get('consent')).consent);
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.consent) renderConsent(changes.consent.newValue);
       });
     }
   } catch (error) {

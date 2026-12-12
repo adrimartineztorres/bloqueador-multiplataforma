@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const { loadScript, tick } = require('./helpers');
 
 function background() {
-  const store = {};
+  const store = { consent: true };
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   loadScript('background.js', {

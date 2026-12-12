@@ -6,6 +6,7 @@ const OWN = { id: 'abc', url: 'chrome-extension://abc/popup/popup.html' };
 const CONTENT = { id: 'abc', url: 'https://evil.com/', tab: { id: 1 } };
 
 function background({ store = {}, slowStorage = false } = {}) {
+  store.consent ??= true;
   const listeners = {};
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const dynamic = new Map();

@@ -66,6 +66,10 @@ async function allowedList() {
   return Array.isArray(list) ? list.filter((item) => isDomain(item?.domain) && isDomain(item?.site)).slice(0, ALLOW_LIMIT) : [];
 }
 
+// Hasta que se acepta el aviso del popup no se anota nada, no se borran cookies ni se usa SponsorBlock.
+let consent;
+const consented = () => (consent ??= chrome.storage.local.get('consent').then((stored) => stored.consent === true));
+
 async function applySettings() {
   const stored = await chrome.storage.local.get('settings');
   const settings = { ...DEFAULTS, ...stored.settings };
@@ -120,7 +124,10 @@ async function applySettings() {
   if (registered.length) {
     await chrome.scripting.unregisterContentScripts({ ids: registered.map((script) => script.id) });
   }
-  const enabled = Object.keys(SCRIPTS).filter((name) => settings[name]).map((name) => SCRIPTS[name]);
+  const accepted = await consented();
+  const enabled = Object.keys(SCRIPTS)
+    .filter((name) => settings[name] && (name !== 'sponsor' || accepted))
+    .map((name) => SCRIPTS[name]);
   // El puente del registro va donde haya un script dentro de la página.
   const watched = ['youtube', 'twitch'].filter((name) => settings[name]).flatMap((name) => SCRIPTS[name].matches);
   if (watched.length) {
@@ -149,7 +156,7 @@ async function applySettings() {
 
   // Barre las cookies de rastreo que ya existieran. No se espera: con muchas
   // cookies retrasaría la recarga de la pestaña al pausar un sitio.
-  if (settings.cookies) sweepCookies(paused).catch((error) => console.warn('Bloqueador:', error));
+  if (settings.cookies && accepted) sweepCookies(paused).catch((error) => console.warn('Bloqueador:', error));
 }
 
 const cookieKey = ({ storeId, domain, path, name, partitionKey }) =>
@@ -211,6 +218,7 @@ async function noteCookie({ name, domain }) {
 async function onCookie({ removed, cookie }) {
   // El nombre se mira antes de leer los ajustes: las cookies cambian a menudo.
   if (removed || !globalThis.isTrackingCookie(cookie.name)) return;
+  if (!(await consented())) return;
   const { settings } = await chrome.storage.local.get('settings');
   if (!{ ...DEFAULTS, ...settings }.cookies) return;
   const { paused = [] } = await chrome.storage.local.get('paused');
@@ -352,7 +360,11 @@ function record(kind, detail = '', tracker = false) {
   setTimeout(() => {
     const batch = pending;
     pending = [];
-    logQueue = logQueue.then(() => writeLog(batch)).then(() => writeStats(batch)).catch((error) => console.warn('Bloqueador:', error));
+    logQueue = logQueue.then(async () => {
+      if (!(await consented())) return;
+      await writeLog(batch);
+      await writeStats(batch);
+    }).catch((error) => console.warn('Bloqueador:', error));
   }, 500);
 }
 
@@ -405,6 +417,7 @@ function pollMatched(tabId) {
 
 async function pollOnce(tabId) {
   if (chrome.declarativeNetRequest.onRuleMatchedDebug) return true; // Ahí llega todo con su dominio.
+  if (!(await consented())) return true;
   try {
     const since = (await globalThis.PageLog.read(tabId))?.matchedUntil ?? 0;
     const { rulesMatchedInfo = [] } = await chrome.declarativeNetRequest.getMatchedRules({ tabId, minTimeStamp: since + 1 });
@@ -452,7 +465,11 @@ chrome.declarativeNetRequest.onRuleMatchedDebug?.addListener(({ request, rule })
   try {
     const host = new URL(request.url).hostname;
     record('network', host, Boolean(rule) && isTracker(rule));
-    if (request.tabId >= 0) globalThis.PageLog?.addBlocked(request.tabId, host, request.type)?.catch((error) => console.warn('Bloqueador:', error));
+    if (request.tabId >= 0) {
+      consented()
+        .then((accepted) => accepted && globalThis.PageLog?.addBlocked(request.tabId, host, request.type))
+        .catch((error) => console.warn('Bloqueador:', error));
+    }
   } catch {
     // Dirección no interpretable.
   }
@@ -473,7 +490,9 @@ chrome.tabs?.onUpdated?.addListener((tabId, changeInfo) => {
   } catch {
     // Sin dirección o no interpretable: el sitio queda vacío.
   }
-  globalThis.PageLog?.reset(tabId, host).catch((error) => console.warn('Bloqueador:', error));
+  consented()
+    .then((accepted) => accepted && globalThis.PageLog?.reset(tabId, host))
+    .catch((error) => console.warn('Bloqueador:', error));
 });
 chrome.tabs?.onRemoved?.addListener((tabId) => {
   globalThis.PageLog?.remove(tabId).catch((error) => console.warn('Bloqueador:', error));
@@ -486,5 +505,7 @@ function checkUpdate() {
 chrome.runtime.onInstalled.addListener(() => { apply(); checkUpdate(); });
 chrome.runtime.onStartup.addListener(() => { apply(); checkUpdate(); });
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes.settings) apply();
+  if (area !== 'local') return;
+  if (changes.consent) consent = undefined;
+  if (changes.settings || changes.consent) apply();
 });

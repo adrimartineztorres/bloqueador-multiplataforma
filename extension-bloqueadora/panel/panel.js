@@ -48,3 +48,12 @@
   byId('reset').addEventListener('click', () => chrome.storage.local.set({ stats: null }));
   chrome.storage.local.get('stats').then(({ stats }) => render(stats));
 })();
+
+// Sin el consentimiento no se anota nada: se dice, para que los ceros no engañen.
+(async () => {
+  const note = document.getElementById('consent-note');
+  if (!note) return;
+  const show = async () => { note.hidden = (await chrome.storage.local.get('consent')).consent === true; };
+  chrome.storage.onChanged.addListener((changes) => { if (changes.consent) show(); });
+  await show();
+})();
