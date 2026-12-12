@@ -107,7 +107,9 @@ test('al repintar, el foco vuelve al botón que lo tenía', async () => {
   assert.strictEqual(nodes['blocked-list'].focused?.title, 'Permitir b.com en marca.com');
 });
 
-test('la web usa solo colores del sistema y explica el aviso de datos', () => {
+// El sistema de diseño es solo local (.claude/ no se publica): en GitHub este test se omite.
+const sinDiseno = !fs.existsSync(path.join(__dirname, '..', '.claude', 'design', 'tokens.css')) && 'sin .claude/ en este clon';
+test('la web usa solo colores del sistema y explica el aviso de datos', { skip: sinDiseno }, () => {
   const tokens = leer('.claude', 'design', 'tokens.css').toLowerCase();
   const html = leer('web', 'index.html');
   const estilos = /<style>([\s\S]*?)<\/style>/.exec(html)[1];
