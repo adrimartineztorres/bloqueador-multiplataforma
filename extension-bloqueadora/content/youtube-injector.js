@@ -170,7 +170,15 @@
   // Sin enumerable: no aparecen al recorrer objetos ni al pasarlos a JSON.
   for (const [name, value] of [['adBlocksFound', 0], ['hasAllowedInstreamAd', true]]) {
     try {
-      Object.defineProperty(Object.prototype, name, { configurable: true, enumerable: false, get: () => value, set() {} });
+      Object.defineProperty(Object.prototype, name, {
+        configurable: true,
+        enumerable: false,
+        get: () => value,
+        // «hasAllowedInstreamAd» es además un método de YouTube: las funciones se guardan.
+        set(next) {
+          if (typeof next === 'function') Object.defineProperty(this, name, { configurable: true, enumerable: true, writable: true, value: next });
+        },
+      });
     } catch {
       // Si no se puede definir, queda el resto de defensas.
     }
