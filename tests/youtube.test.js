@@ -226,6 +226,13 @@ test('Object.prototype lleva adBlocksFound a 0 y hasAllowedInstreamAd a true, si
   assert.strictEqual(run(context, "const l = []; for (const k in {}) l.push(k); l.length + ':' + Object.keys({}).length + ':' + JSON.stringify({})"), '0:0:{}');
 });
 
+// YouTube usa «hasAllowedInstreamAd» también como nombre de método: si se descarta, no salen los relacionados.
+test('si YouTube define hasAllowedInstreamAd como método, se conserva', () => {
+  const { context } = page();
+  assert.strictEqual(run(context, 'function Lista() {} Lista.prototype.hasAllowedInstreamAd = function (x) { return x + 1; }; new Lista().hasAllowedInstreamAd(1)'), 2);
+  assert.strictEqual(run(context, '({}).hasAllowedInstreamAd'), true);
+});
+
 test('cuando YouTube crea yt.config_.openPopupConfig, adBlockMessageViewModel queda en false', () => {
   const { context } = page();
   const value = run(context, "window.yt = {}; yt.config_ = { openPopupConfig: { supportedPopups: { adBlockMessageViewModel: true, otro: 1 } } }; [yt.config_.openPopupConfig.supportedPopups.adBlockMessageViewModel, yt.config_.openPopupConfig.supportedPopups.otro].join(':')");
