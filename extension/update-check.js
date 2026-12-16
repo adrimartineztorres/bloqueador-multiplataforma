@@ -2,7 +2,7 @@
 // la Chrome Web Store ya actualiza sola, y ahí esto no hace nada ni consulta nada.
 // Como mucho una consulta al día a la API pública de GitHub, sin enviar ningún dato.
 globalThis.Actualizar = (() => {
-  const REPO = 'adrimartineztorres/bloqueador-multiplataforma';
+  const REPO = 'adrimartineztorres/youtube-twitch-ad-blocker';
   const API = `https://api.github.com/repos/${REPO}/releases/latest`;
   const PAGE = `https://github.com/${REPO}/`;
   const DAY = 24 * 60 * 60 * 1000;

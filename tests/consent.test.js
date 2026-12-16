@@ -145,7 +145,7 @@ test('el aviso dice qué datos se usan, a quién se envían y enlaza la polític
   const html = fs.readFileSync(path.join(ROOT, 'popup', 'popup.html'), 'utf8');
   const aviso = html.slice(html.indexOf('id="consent"'), html.indexOf('id="consent-off"'));
   for (const texto of [/dominios bloqueados/, /cookies/, /sponsor\.ajay\.app/, /identificador aleatorio/]) assert.match(aviso, texto);
-  assert.match(aviso, /href="https:\/\/adrimartineztorres\.github\.io\/bloqueador-multiplataforma\/privacy\.html"/);
+  assert.match(aviso, /href="https:\/\/adrimartineztorres\.github\.io\/youtube-twitch-ad-blocker\/privacy\.html"/);
 });
 
 test('la política de privacidad publicada cubre los datos y declara el uso limitado', () => {

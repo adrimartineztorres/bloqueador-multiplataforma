@@ -156,7 +156,7 @@ test('reanudar desde la lista no intenta recargar si no hay pestaña', async () 
 });
 
 test('el popup pide comprobar si hay versión nueva y muestra el aviso con su enlace', async () => {
-  const update = { version: '1.9.1', url: 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v1.9.1' };
+  const update = { version: '1.9.1', url: 'https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/releases/tag/v1.9.1' };
   const { nodes, sent, change } = await popup(['update'], {});
   assert.ok(sent.some((m) => m.type === 'check-update'));
   assert.strictEqual(nodes.update.hidden, true);
@@ -169,13 +169,13 @@ test('el popup pide comprobar si hay versión nueva y muestra el aviso con su en
 });
 
 test('con un aviso ya guardado se ve nada más abrir el popup', async () => {
-  const update = { version: '2.0.0', url: 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v2.0.0' };
+  const update = { version: '2.0.0', url: 'https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/releases/tag/v2.0.0' };
   const { nodes } = await popup(['update'], { update });
   assert.strictEqual(nodes.update.hidden, false);
 });
 
 test('el aviso de versión solo se pinta si el enlace es del repositorio del proyecto', async () => {
-  const repo = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/tag/v2.0.0';
+  const repo = 'https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/releases/tag/v2.0.0';
   for (const url of ['https://phishing.example/descarga', 'javascript:alert(1)', 'https://github.com/otro/repo/releases', undefined]) {
     const { nodes } = await popup(['update'], { update: { version: '99.0', url } });
     assert.strictEqual(nodes.update.hidden, true, String(url));
