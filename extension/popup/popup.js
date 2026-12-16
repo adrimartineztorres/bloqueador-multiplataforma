@@ -329,7 +329,7 @@
   const link = document.getElementById('update');
   if (!link) return;
   // Solo se enlaza a la página del proyecto: lo guardado en el almacenamiento no es de fiar.
-  const PAGE = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma/';
+  const PAGE = 'https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/';
   function show(update) {
     link.hidden = !(update && String(update.url || '').startsWith(PAGE));
     if (link.hidden) return;

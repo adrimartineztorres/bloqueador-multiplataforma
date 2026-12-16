@@ -6,7 +6,7 @@ const path = require('node:path');
 const WEB = path.join(__dirname, '..', 'web');
 const read = (file) => fs.readFileSync(path.join(WEB, file), 'utf8');
 const html = read('index.html');
-const SITE = 'https://adrimartineztorres.github.io/bloqueador-multiplataforma/';
+const SITE = 'https://adrimartineztorres.github.io/youtube-twitch-ad-blocker/';
 const meta = (name) => new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`).exec(html)?.[1];
 
 test('el título y la descripción dicen lo que se busca y caben en Google', () => {

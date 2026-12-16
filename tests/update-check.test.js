@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadScript } = require('./helpers');
 
-const REPO = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma';
+const REPO = 'https://github.com/adrimartineztorres/youtube-twitch-ad-blocker';
 
 function setup({ installType = 'development', version = '1.9.0', store = {}, release, ok = true, now = 1_000_000_000_000 } = {}) {
   const fetched = [];
@@ -50,7 +50,7 @@ test('instalada desde la tienda (no descomprimida) no consulta nada', async () =
 test('descomprimida: consulta la última versión de GitHub y guarda el aviso si es mayor', async () => {
   const { Actualizar, fetched, store, now } = setup({ release: RELEASE });
   await Actualizar.check();
-  assert.deepStrictEqual(fetched, ['https://api.github.com/repos/adrimartineztorres/bloqueador-multiplataforma/releases/latest']);
+  assert.deepStrictEqual(fetched, ['https://api.github.com/repos/adrimartineztorres/youtube-twitch-ad-blocker/releases/latest']);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(store.update)), { version: '1.9.1', url: RELEASE.html_url });
   assert.strictEqual(store.updateCheckedAt, now);
 });

@@ -1,5 +1,5 @@
 (function () {
-  var repo = 'adrimartineztorres/bloqueador-multiplataforma';
+  var repo = 'adrimartineztorres/youtube-twitch-ad-blocker';
   var ns = 'adrimartineztorres-bloqueador', clave = 'visitas';
   var fmt = function (n) { return Number(n).toLocaleString('es-ES'); };
   var poner = function (id, v) { document.getElementById(id).textContent = v; };

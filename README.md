@@ -1,6 +1,6 @@
 # Bloqueador Multi-Plataforma (Manifest V3)
 
-[![Tests](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml/badge.svg)](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml)
+[![Tests](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/actions/workflows/tests.yml/badge.svg)](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/actions/workflows/tests.yml)
 
 La extensión está en `extension/`. Requiere Chrome 118 o superior (o un navegador Chromium equivalente).
 
@@ -75,7 +75,7 @@ Comprobado en Chrome 158 real: los parámetros se quitan, un servidor local reci
 
 ## Aviso de versión nueva
 
-Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de GitHub): como mucho una vez al día consulta la última versión publicada en [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) y, si es mayor, el popup muestra «Hay una versión nueva» con el enlace. La consulta es una petición pública a `api.github.com` sin enviar ningún dato tuyo (GitHub ve tu dirección IP, como en cualquier petición). Instalada desde la Chrome Web Store no consulta nada: Chrome la actualiza solo. El código está en `update-check.js`.
+Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de GitHub): como mucho una vez al día consulta la última versión publicada en [Releases](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/releases) y, si es mayor, el popup muestra «Hay una versión nueva» con el enlace. La consulta es una petición pública a `api.github.com` sin enviar ningún dato tuyo (GitHub ve tu dirección IP, como en cualquier petición). Instalada desde la Chrome Web Store no consulta nada: Chrome la actualiza solo. El código está en `update-check.js`.
 
 ## Cookies de rastreo
 
@@ -219,7 +219,7 @@ Checked on a real Chrome 158: parameters are removed, a local server receives `S
 
 ### New version notice
 
-Only if the extension is **loaded unpacked** (for example, downloaded from GitHub): at most once a day it checks the latest version published in [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) and, if it is newer, the popup shows «Hay una versión nueva» (There is a new version) with the link. The check is a public request to `api.github.com` that sends none of your data (GitHub sees your IP address, as with any request). When installed from the Chrome Web Store it checks nothing: Chrome updates it automatically. The code is in `update-check.js`.
+Only if the extension is **loaded unpacked** (for example, downloaded from GitHub): at most once a day it checks the latest version published in [Releases](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/releases) and, if it is newer, the popup shows «Hay una versión nueva» (There is a new version) with the link. The check is a public request to `api.github.com` that sends none of your data (GitHub sees your IP address, as with any request). When installed from the Chrome Web Store it checks nothing: Chrome updates it automatically. The code is in `update-check.js`.
 
 ### Tracking cookies
 

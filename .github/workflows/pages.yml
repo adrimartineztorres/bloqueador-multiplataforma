@@ -1,6 +1,6 @@
 name: Pages
 
-# Publica la carpeta web/ en https://adrimartineztorres.github.io/bloqueador-multiplataforma/
+# Publica la carpeta web/ en https://adrimartineztorres.github.io/youtube-twitch-ad-blocker/
 on:
   push:
     branches: [main]
