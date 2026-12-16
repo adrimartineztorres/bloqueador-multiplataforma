@@ -41,3 +41,15 @@ test('el mapa del sitio lista las dos páginas', () => {
   const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
   assert.deepStrictEqual(urls, [SITE, `${SITE}privacy.html`]);
 });
+
+test('la extensión y la web usan el mismo nombre visible', () => {
+  const read = (file) => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', file), 'utf8');
+  const manifest = JSON.parse(read('extension/manifest.json'));
+  assert.strictEqual(manifest.name, 'Bloqueador Youtube/Twitch');
+  assert.strictEqual(manifest.action.default_title, manifest.name);
+  assert.ok(read('README.md').startsWith(`# ${manifest.name}`));
+  for (const file of ['web/index.html', 'web/privacy.html']) {
+    assert.ok(read(file).includes(manifest.name), file);
+    assert.doesNotMatch(read(file), /Multi-Plataforma/, file);
+  }
+});
