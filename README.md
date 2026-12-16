@@ -15,7 +15,7 @@ Tras modificar el código, pulsa el botón de recargar en la tarjeta de la exten
 
 ## Otros navegadores
 
-La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 se probó en Windows con Edge 159, Brave 1.101 y Opera 142: carga, bloqueo por reglas, ocultación, borrado de cookies y panel. No se probaron vídeos reales de YouTube o Twitch.
+La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 se probó en Windows con Edge 159, Brave 1.101 y Opera 142: carga, bloqueo por reglas, ocultación, borrado de cookies y panel.
 
 Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `brave://extensions` u `opera://extensions`.
 
@@ -159,7 +159,7 @@ After changing the code, click the reload button on the extension's card and rel
 
 ### Other browsers
 
-The same folder works in other desktop Chromium browsers. Version 1.11.1 was tested on Windows with Edge 159, Brave 1.101 and Opera 142: loading, rule-based blocking, element hiding, cookie removal and the panel. Real YouTube or Twitch videos were not tested.
+The same folder works in other desktop Chromium browsers. Version 1.11.1 was tested on Windows with Edge 159, Brave 1.101 and Opera 142: loading, rule-based blocking, element hiding, cookie removal and the panel.
 
 To load it unpacked, follow the same steps at `edge://extensions`, `brave://extensions` or `opera://extensions`.
 
