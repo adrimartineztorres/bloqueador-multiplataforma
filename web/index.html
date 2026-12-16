@@ -2,10 +2,21 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://api.github.com https://abacus.jasoncameron.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'unsafe-inline'; connect-src https://api.github.com https://abacus.jasoncameron.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloqueador Multi-Plataforma</title>
-<meta name="description" content="Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.">
+<title>Bloqueador de anuncios para YouTube y Twitch, gratis</title>
+<meta name="description" content="Extensión gratis y de código abierto que bloquea anuncios y rastreadores, reduce los anuncios de YouTube y Twitch y salta patrocinios.">
+<link rel="canonical" href="https://adrimartineztorres.github.io/bloqueador-multiplataforma/">
+<link rel="icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://adrimartineztorres.github.io/bloqueador-multiplataforma/">
+<meta property="og:title" content="Bloqueador de anuncios para YouTube y Twitch, gratis">
+<meta property="og:description" content="Extensión gratis y de código abierto que bloquea anuncios y rastreadores, reduce los anuncios de YouTube y Twitch y salta patrocinios.">
+<meta property="og:image" content="https://adrimartineztorres.github.io/bloqueador-multiplataforma/icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Bloqueador Multi-Plataforma","applicationCategory":"BrowserApplication","operatingSystem":"Windows, macOS, Linux","url":"https://adrimartineztorres.github.io/bloqueador-multiplataforma/","description":"Extensión gratis y de código abierto que bloquea anuncios y rastreadores, reduce los anuncios de YouTube y Twitch y salta patrocinios.","inLanguage":"es","license":"https://opensource.org/license/mit","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+</script>
 <style>
   :root { color-scheme: light dark; --fondo:#fff; --texto:#18181b; --tarjeta:#f4f4f5; --acento:#6d28d9; --relleno:#7c3aed; --suave:#52525b; }
   @media (prefers-color-scheme: dark) { :root { --fondo:#18181b; --texto:#f4f4f5; --tarjeta:#27272a; --acento:#c4b5fd; --suave:#c4c4cc; } }
@@ -30,7 +41,7 @@
 <body>
 <main>
   <h1>Bloqueador Multi-Plataforma</h1>
-  <p class="sub">Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, salta patrocinios y oculta avisos de cookies en YouTube y Twitch.</p>
+  <p class="sub">Bloqueador de anuncios gratis para Chrome: bloquea anuncios y rastreadores, reduce los anuncios de YouTube y Twitch, salta patrocinios y oculta avisos de cookies.</p>
 
   <a class="boton" id="descargar" href="https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases/latest">Descargar última versión</a>
   <a class="enlace" href="https://github.com/adrimartineztorres/bloqueador-multiplataforma">Código en GitHub</a>
@@ -57,6 +68,16 @@
     <li>Twitch: pide un flujo sin anuncios o filtra sus segmentos.</li>
     <li>Patrocinios con la base de datos de SponsorBlock y ocultación de avisos de cookies.</li>
   </ul>
+
+  <h2>Preguntas frecuentes</h2>
+  <h3>¿Es gratis?</h3>
+  <p>Sí. El código es abierto, con licencia MIT.</p>
+  <h3>¿Quita todos los anuncios de YouTube y Twitch?</h3>
+  <p>Los reduce, pero ningún bloqueador lo quita todo: las webs cambian y algún anuncio puede aparecer. En YouTube puede haber una espera antes de que arranque el vídeo.</p>
+  <h3>¿Funciona en Edge, Brave u Opera?</h3>
+  <p>Sí, en ordenador: se instala con los mismos pasos, desde la página de extensiones de tu navegador.</p>
+  <h3>¿Qué datos usa?</h3>
+  <p>No tiene servidores propios ni vende datos. Lo que sale de tu navegador está explicado en la <a href="privacy.html">política de privacidad</a>.</p>
 
   <footer>El contador de visitas solo suma una por sesión del navegador y no guarda datos personales. <a href="privacy.html">Política de privacidad de la extensión</a></footer>
 </main>
