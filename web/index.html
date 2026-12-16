@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'unsafe-inline'; connect-src https://api.github.com https://abacus.jasoncameron.dev; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://api.github.com https://abacus.jasoncameron.dev; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bloqueador Multi-Plataforma</title>
 <meta name="description" content="Extensión para Chrome (Manifest V3) que bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.">
@@ -25,8 +25,6 @@
   ol, ul { padding-left:1.2em; }
   footer { margin-top:40px; color:var(--suave); font-size:.85rem; }
   a { color:var(--acento); }
-  #demo { max-width:100%; height:auto; }
-  #repetir { font:inherit; color:var(--texto); background:var(--fondo); border:1px solid var(--suave); border-radius:6px; padding:6px 14px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -42,10 +40,6 @@
     <div class="cifra"><b id="descargas">…</b><span>descargas</span></div>
     <div class="cifra"><b id="version">…</b><span>última versión</span></div>
   </div>
-
-  <h2>Así actúa</h2>
-  <img id="demo" src="demo.svg" width="720" height="380" alt="Demostración: una página con anuncios y un aviso de cookies que desaparecen al activarse el bloqueador.">
-  <p><button type="button" id="repetir">Ver otra vez</button></p>
 
   <h2>Instalación</h2>
   <ol>
