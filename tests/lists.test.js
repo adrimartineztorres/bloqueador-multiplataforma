@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { ROOT, loadScript, tick } = require('./helpers');
 const { convert, build } = require('../tools/convert-lists');
 
@@ -279,4 +280,60 @@ test('un cambio de más del 20 % marca la actualización como grande y el workfl
   const parar = wf.indexOf("steps.resumen.outputs.grande == 'si'");
   const subir = wf.indexOf('Sube la rama');
   assert.ok(parar > 0 && parar < subir, 'el paso que para debe ir antes de subir la rama');
+});
+
+// Compara dos versiones del mismo archivo como hace el resumen.
+function change(file, before, after) {
+  const { compare, entries, isBig } = require('../tools/summarize-lists');
+  const row = compare(entries(file, before), entries(file, after));
+  return { ...row, big: isBig([row]) };
+}
+
+const css = (selectors) => `${selectors.map((selector) => `${selector}{display:none!important}`).join('\n')}\n`;
+const numbered = (n) => Array.from({ length: n }, (_, i) => `.aviso-${i}`);
+
+test('el resumen marca como grande una hoja de ocultar que pierde la mayoría de sus selectores', () => {
+  const before = css(numbered(10));
+  for (const file of ['cosmetic/banners.css', 'cosmetic/generic.css']) {
+    assert.deepStrictEqual(change(file, before, css(numbered(2))), { before: 10, after: 2, added: 0, removed: 8, big: true });
+    assert.deepStrictEqual(change(file, before, '\n'), { before: 10, after: 0, added: 0, removed: 10, big: true });
+  }
+});
+
+test('el resumen marca como grande un JSON de sitios recortado, aunque conserve todos los dominios', () => {
+  const before = JSON.stringify({ 'uno.com': numbered(9), 'dos.com': ['.aviso-0'] });
+  for (const file of ['cosmetic/sites.json', 'cosmetic/banner-sites.json']) {
+    const after = JSON.stringify({ 'uno.com': ['.aviso-0'], 'dos.com': ['.aviso-0'] });
+    assert.deepStrictEqual(change(file, before, after), { before: 10, after: 2, added: 0, removed: 8, big: true });
+    // El mismo selector en otro dominio es otra entrada.
+    const moved = JSON.stringify({ 'uno.com': numbered(9), 'tres.com': ['.aviso-0'] });
+    assert.deepStrictEqual(change(file, before, moved), { before: 10, after: 10, added: 1, removed: 1, big: false });
+  }
+});
+
+test('un cambio pequeño en lo que se oculta no se marca como grande', () => {
+  const small = { before: 10, after: 9, added: 0, removed: 1, big: false };
+  assert.deepStrictEqual(change('cosmetic/banners.css', css(numbered(10)), css(numbered(9))), small);
+  const sites = (n) => JSON.stringify({ 'uno.com': numbered(n) });
+  assert.deepStrictEqual(change('cosmetic/sites.json', sites(10), sites(9)), small);
+});
+
+test('el mismo contenido en otro orden o con otros saltos de línea no cuenta como cambio', () => {
+  const same = { before: 4, after: 4, added: 0, removed: 0, big: false };
+  const reordered = css(numbered(4).reverse());
+  assert.deepStrictEqual(change('cosmetic/generic.css', css(numbered(4)), reordered), same);
+  assert.deepStrictEqual(change('cosmetic/generic.css', css(numbered(4)), reordered.replaceAll('\n', '\r\n')), same);
+  const before = JSON.stringify({ 'uno.com': ['.a', '.b'], 'dos.com': ['.c', '.d'] });
+  const after = JSON.stringify({ 'dos.com': ['.d', '.c'], 'uno.com': ['.b', '.a'] });
+  assert.deepStrictEqual(change('cosmetic/sites.json', before, after), same);
+});
+
+test('el resumen incluye los seis archivos que regenera la actualización', () => {
+  // Sin GITHUB_OUTPUT: en la actualización semanal, la prueba no debe escribir en la salida del paso.
+  const { GITHUB_OUTPUT, ...env } = process.env;
+  const output = execFileSync(process.execPath, [path.join(__dirname, '../tools/summarize-lists.js')], { encoding: 'utf8', env });
+  assert.deepStrictEqual([...output.matchAll(/^\| `([^`]+)`/gm)].map((match) => match[1]), [
+    'rules/ads.json', 'rules/privacy.json',
+    'cosmetic/generic.css', 'cosmetic/banners.css', 'cosmetic/sites.json', 'cosmetic/banner-sites.json',
+  ]);
 });
