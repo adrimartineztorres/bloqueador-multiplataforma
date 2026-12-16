@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const ROOT = path.join(__dirname, '..', 'extension-bloqueadora');
+const ROOT = path.join(__dirname, '..', 'extension');
 
 // Ejecuta un script de la extensión en un contexto aislado que hace de página.
 function loadScript(relative, globals = {}) {

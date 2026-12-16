@@ -21,7 +21,7 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, al
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const state = { tab };
   const local = { data: { allowed, consent: true } };
-  loadScript('panel/enpagina.js', {
+  loadScript('panel/on-this-page.js', {
     document: { getElementById: (id) => nodes[id], createElement: (tag) => new FakeElement(tag) },
     setTimeout: (fn, ms) => { timeouts.push({ fn, ms }); return 100 + timeouts.length; },
     setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; },
@@ -140,7 +140,7 @@ test('si Chrome rechaza la consulta, la deja y lo explica', async () => {
 test('el panel carga los dos scripts, con los totales plegados en un <details> y sin pestañas sueltas', () => {
   const html = fs.readFileSync(path.join(ROOT, 'panel', 'panel.html'), 'utf8');
   assert.match(html, /<script src="panel\.js">/);
-  assert.match(html, /<script src="enpagina\.js">/);
+  assert.match(html, /<script src="on-this-page\.js">/);
   assert.match(html, /<details>[\s\S]*id="ads"[\s\S]*<\/details>/);
   assert.doesNotMatch(html, /<details open/);
   for (const id of IDS) assert.ok(html.includes(`id="${id}"`), id);
@@ -247,6 +247,6 @@ test('solo los nombres que son un dominio llevan «Permitir»: ni los grupos, ni
 });
 
 test('lo marcado como oculto no se ve aunque su clase fije «display»', () => {
-  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension-bloqueadora', 'panel', 'panel.css'), 'utf8');
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'panel', 'panel.css'), 'utf8');
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
 });

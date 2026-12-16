@@ -12,7 +12,7 @@ function background(store = {}) {
   const on = (name) => ({ addListener: (fn) => { listeners[name] = fn; } });
   const registered = new Map();
   const removed = [];
-  const context = loadScript(['cookies.js', 'pagina.js', 'background.js'], {
+  const context = loadScript(['cookies.js', 'page-log.js', 'background.js'], {
     chrome: {
       runtime: { id: 'ext', onInstalled: on('installed'), onStartup: on('startup'), onMessage: on('message') },
       tabs: { onUpdated: on('tab'), onRemoved: on('closed'), query: async () => [] },
@@ -145,11 +145,11 @@ test('el aviso dice qué datos se usan, a quién se envían y enlaza la polític
   const html = fs.readFileSync(path.join(ROOT, 'popup', 'popup.html'), 'utf8');
   const aviso = html.slice(html.indexOf('id="consent"'), html.indexOf('id="consent-off"'));
   for (const texto of [/dominios bloqueados/, /cookies/, /sponsor\.ajay\.app/, /identificador aleatorio/]) assert.match(aviso, texto);
-  assert.match(aviso, /href="https:\/\/adrimartineztorres\.github\.io\/bloqueador-multiplataforma\/privacidad\.html"/);
+  assert.match(aviso, /href="https:\/\/adrimartineztorres\.github\.io\/bloqueador-multiplataforma\/privacy\.html"/);
 });
 
 test('la política de privacidad publicada cubre los datos y declara el uso limitado', () => {
-  const pagina = fs.readFileSync(path.join(__dirname, '..', 'web', 'privacidad.html'), 'utf8');
+  const pagina = fs.readFileSync(path.join(__dirname, '..', 'web', 'privacy.html'), 'utf8');
   for (const texto of [/sponsor\.ajay\.app/, /cookies/, /dominios/, /identificador aleatorio/, /Limited Use/, /Twitch/]) {
     assert.match(pagina, texto);
   }

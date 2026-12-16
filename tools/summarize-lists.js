@@ -1,5 +1,5 @@
 // Resume cuántas reglas cambian al regenerar las listas, para ver de un vistazo si la actualización es normal.
-// Uso: node herramientas/resumen-listas.js   (compara con el último commit)
+// Uso: node tools/summarize-lists.js   (compara con el último commit)
 // Si algún archivo cambia más del tope, lo apunta en $GITHUB_OUTPUT (grande=si) para que el workflow no suba la rama.
 'use strict';
 const fs = require('node:fs');
@@ -7,7 +7,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const FILES = ['rules/anuncios.json', 'rules/privacidad.json'];
+const FILES = ['rules/ads.json', 'rules/privacy.json'];
 const BIG_CHANGE = 0.2; // Por encima de este cambio relativo se avisa de que conviene mirar el diff.
 
 // Los ids se renumeran al regenerar: una regla es la misma si lo demás coincide.
@@ -42,7 +42,7 @@ function summary(rows) {
 
 function previous(file) {
   try {
-    const text = execFileSync('git', ['show', `HEAD:extension-bloqueadora/${file}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const text = execFileSync('git', ['show', `HEAD:extension/${file}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
     return JSON.parse(text);
   } catch {
     return [];
@@ -52,7 +52,7 @@ function previous(file) {
 if (require.main === module) {
   const rows = FILES.map((file) => ({
     file,
-    ...compare(previous(file), JSON.parse(fs.readFileSync(path.join(ROOT, 'extension-bloqueadora', file), 'utf8'))),
+    ...compare(previous(file), JSON.parse(fs.readFileSync(path.join(ROOT, 'extension', file), 'utf8'))),
   }));
   console.log(summary(rows));
   if (isBig(rows) && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'grande=si\n');

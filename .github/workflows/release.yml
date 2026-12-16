@@ -19,15 +19,15 @@ jobs:
           node-version: 22
       - name: La etiqueta coincide con la versión del manifest
         run: |
-          version=$(node -p "require('./extension-bloqueadora/manifest.json').version")
+          version=$(node -p "require('./extension/manifest.json').version")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $version del manifest."
             exit 1
           fi
       - run: node --test "tests/*.test.js"
-      - run: node herramientas/empaquetar.js
-      - run: node herramientas/empaquetar.js --firefox
+      - run: node tools/package.js
+      - run: node tools/package.js --firefox
       - name: Publica la Release con el zip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" extension-bloqueadora.zip extension-bloqueadora-firefox.zip --title "${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" extension.zip extension-firefox.zip --title "${GITHUB_REF_NAME#v}" --generate-notes

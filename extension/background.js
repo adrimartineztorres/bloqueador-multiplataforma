@@ -2,7 +2,7 @@
 'use strict';
 
 // Sitios a los que EasyList pide no aplicar la ocultación genérica (generado).
-globalThis.importScripts?.('cosmetic/excepciones.js', 'cookies.js', 'pagina.js', 'actualizar.js');
+globalThis.importScripts?.('cosmetic/exceptions.js', 'cookies.js', 'page-log.js', 'update-check.js');
 
 const RULESETS = ['bloqueo', 'anuncios', 'privacidad'];
 const WEB = ['http://*/*', 'https://*/*'];
@@ -142,10 +142,10 @@ async function applySettings() {
   if (settings.network || settings.avisos) {
     const common = { matches: WEB, allFrames: true, world: 'ISOLATED', runAt: 'document_start' };
     // Las hojas genéricas son lo que más pesa: solo en el marco principal, no en cada iframe.
-    if (settings.network) enabled.push({ id: 'ocultar', css: ['cosmetic/generico.css'], ...common, allFrames: false });
-    if (settings.avisos) enabled.push({ id: 'avisos', css: ['cosmetic/avisos.css'], ...common, allFrames: false });
+    if (settings.network) enabled.push({ id: 'ocultar', css: ['cosmetic/generic.css'], ...common, allFrames: false });
+    if (settings.avisos) enabled.push({ id: 'avisos', css: ['cosmetic/banners.css'], ...common, allFrames: false });
     // Trae los selectores propios de cada sitio de lo que esté activo.
-    enabled.push({ id: 'sitios', js: ['content/ocultar.js'], ...common });
+    enabled.push({ id: 'sitios', js: ['content/hide.js'], ...common });
   }
   const scripts = enabled.map((script) => {
     const excluded = script.id === 'ocultar'
@@ -282,7 +282,7 @@ const siteRules = {};
 const loadSites = (file) => (siteRules[file] ||= fetch(chrome.runtime.getURL(file)).then((response) => response.json()));
 async function hideForSite({ url, tab, frameId }) {
   const settings = { ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings };
-  const files = [settings.network && 'cosmetic/sitios.json', settings.avisos && 'cosmetic/avisos-sitios.json'].filter(Boolean);
+  const files = [settings.network && 'cosmetic/sites.json', settings.avisos && 'cosmetic/banner-sites.json'].filter(Boolean);
   const labels = new URL(url).hostname.split('.');
   const lists = await Promise.all(files.map(loadSites));
   const selectors = [...new Set(lists.flatMap((sites) => labels.slice(0, -1).flatMap((_, index) => sites[labels.slice(index).join('.')] || [])))];
@@ -371,7 +371,7 @@ function record(kind, detail = '', tracker = false) {
 
 // Qué regla saltó en una pestaña. Sin el depurador (versión de la tienda) Chrome da solo
 // el número de regla: el dominio se saca de su archivo y se recuerda, sin guardar las 13 000.
-const RULE_FILES = { bloqueo: 'rules.json', anuncios: 'rules/anuncios.json', privacidad: 'rules/privacidad.json' };
+const RULE_FILES = { bloqueo: 'rules.json', anuncios: 'rules/ads.json', privacidad: 'rules/privacy.json' };
 const OTHER_RULES = 'otras reglas';
 const ruleDomains = new Map();
 
@@ -502,7 +502,7 @@ chrome.tabs?.onRemoved?.addListener((tabId) => {
   globalThis.PageLog?.remove(tabId).catch((error) => console.warn('Bloqueador:', error));
 });
 
-// Aviso de versión nueva (solo cuando está descomprimida; lo decide actualizar.js).
+// Aviso de versión nueva (solo cuando está descomprimida; lo decide update-check.js).
 function checkUpdate() {
   Promise.resolve(globalThis.Actualizar?.check()).catch((error) => console.warn('Bloqueador:', error));
 }

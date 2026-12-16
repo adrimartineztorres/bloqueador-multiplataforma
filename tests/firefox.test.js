@@ -5,7 +5,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { ROOT, loadScript, tick } = require('./helpers');
 const { FakeElement } = require('./fake-dom');
-const { firefoxManifest, buildZip, listFiles } = require('../herramientas/empaquetar');
+const { firefoxManifest, buildZip, listFiles } = require('../tools/package');
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const chromeManifest = () => JSON.parse(read('manifest.json'));
@@ -163,5 +163,5 @@ test('el popup tiene el contenedor que oculta la cifra «en esta página»', () 
 test('la release publica los dos zips', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'release.yml'), 'utf8');
   assert.match(workflow, /empaquetar\.js --firefox/);
-  assert.match(workflow, /gh release create [^\n]*extension-bloqueadora\.zip extension-bloqueadora-firefox\.zip/);
+  assert.match(workflow, /gh release create [^\n]*extension\.zip extension-firefox\.zip/);
 });

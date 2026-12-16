@@ -62,7 +62,7 @@ function listScripts(dir = '') {
 
 test('sin eval, new Function ni scripts externos', () => {
   const scripts = listScripts();
-  for (const file of ['background.js', 'content/youtube-injector.js', 'content/twitch-injector.js', 'content/sponsor-skip.js', 'content/sponsor-api.js', 'content/sponsor-ui.js', 'content/log-bridge.js', 'content/ocultar.js', 'popup/popup.js', 'panel/panel.js']) {
+  for (const file of ['background.js', 'content/youtube-injector.js', 'content/twitch-injector.js', 'content/sponsor-skip.js', 'content/sponsor-api.js', 'content/sponsor-ui.js', 'content/log-bridge.js', 'content/hide.js', 'popup/popup.js', 'panel/panel.js']) {
     assert.ok(scripts.includes(file), `falta en el recorrido: ${file}`);
   }
   for (const file of scripts) {
@@ -95,7 +95,7 @@ test('el popup refleja y guarda cada módulo', async () => {
 
 const os = require('node:os');
 const zlib = require('node:zlib');
-const { listFiles, pack } = require('../herramientas/empaquetar');
+const { listFiles, pack } = require('../tools/package');
 
 test('el paquete lleva manifest.json en la raíz y deja fuera _metadata', () => {
   const files = listFiles();

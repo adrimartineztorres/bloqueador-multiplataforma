@@ -1,17 +1,17 @@
-// Empaqueta extension-bloqueadora/ en un zip para la Chrome Web Store, sin dependencias.
-// Uso: node herramientas/empaquetar.js [--firefox] [ruta-de-salida.zip]
+// Empaqueta extension/ en un zip para la Chrome Web Store, sin dependencias.
+// Uso: node tools/package.js [--firefox] [ruta-de-salida.zip]
 // Con --firefox los archivos son los mismos y solo cambia el manifiesto.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const SOURCE = path.join(__dirname, '..', 'extension-bloqueadora');
-const DEFAULT_OUTPUT = path.join(__dirname, '..', 'extension-bloqueadora.zip');
+const SOURCE = path.join(__dirname, '..', 'extension');
+const DEFAULT_OUTPUT = path.join(__dirname, '..', 'extension.zip');
 // _metadata/ lo genera Chrome al cargar la extensión y no va en el paquete.
 const EXCLUDED_DIRS = new Set(['_metadata']);
-const FIREFOX_OUTPUT = path.join(__dirname, '..', 'extension-bloqueadora-firefox.zip');
+const FIREFOX_OUTPUT = path.join(__dirname, '..', 'extension-firefox.zip');
 // Firefox no tiene service worker de extensión: carga estos scripts en este orden.
-const BACKGROUND_SCRIPTS = ['cosmetic/excepciones.js', 'cookies.js', 'pagina.js', 'actualizar.js', 'background.js'];
+const BACKGROUND_SCRIPTS = ['cosmetic/exceptions.js', 'cookies.js', 'page-log.js', 'update-check.js', 'background.js'];
 // Permisos que solo existen en Chrome.
 const CHROME_PERMISSIONS = new Set(['sidePanel', 'declarativeNetRequestFeedback']);
 
