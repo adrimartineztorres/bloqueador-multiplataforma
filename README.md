@@ -19,6 +19,8 @@ La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 
 
 Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `brave://extensions` u `opera://extensions`.
 
+Para **Firefox** (140 o superior; 142 en Android) hay un zip propio: `node herramientas/empaquetar.js --firefox`. Lleva los mismos archivos con otro manifiesto. En Firefox no se muestran las cifras de anuncios y rastreadores bloqueados, y en Android las estadísticas se abren en una pestaña.
+
 ## Consentimiento de datos
 
 La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacidad.html`.

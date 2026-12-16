@@ -117,7 +117,8 @@ async function applySettings() {
     addRules,
   });
   // El número de peticiones bloqueadas lo cuenta el navegador y lo pinta en el icono.
-  await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
+  // Firefox no lo tiene: allí el icono va sin número.
+  await chrome.declarativeNetRequest.setExtensionActionOptions?.({ displayActionCountAsBadgeText: true });
 
   // Se desregistra y vuelve a registrar para recoger cambios al actualizar la extensión.
   const registered = await chrome.scripting.getRegisteredContentScripts();
@@ -417,6 +418,7 @@ function pollMatched(tabId) {
 
 async function pollOnce(tabId) {
   if (chrome.declarativeNetRequest.onRuleMatchedDebug) return true; // Ahí llega todo con su dominio.
+  if (!chrome.declarativeNetRequest.getMatchedRules) return true; // No hay nada que consultar.
   if (!(await consented())) return true;
   try {
     const since = (await globalThis.PageLog.read(tabId))?.matchedUntil ?? 0;
@@ -441,7 +443,9 @@ async function pollOnce(tabId) {
 // Solo el popup y el panel dan órdenes. Un content script vive dentro de las páginas web: si una
 // página lo compromete, no debe poder pausar sitios, crear excepciones ni pedir consultas.
 // sender.url lo pone el navegador: en un content script es la dirección de la web, no la de la extensión.
-const fromOwnPage = (sender) => sender?.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(`chrome-extension://${chrome.runtime.id}/`);
+// La dirección propia cambia según el navegador (chrome-extension:, moz-extension:): se le pide a él.
+const ownPages = () => chrome.runtime.getURL?.('') || `chrome-extension://${chrome.runtime.id}/`;
+const fromOwnPage = (sender) => sender?.id === chrome.runtime.id && typeof sender.url === 'string' && sender.url.startsWith(ownPages());
 const ORDERS = ['page-poll', 'allow', 'pause', 'check-update'];
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

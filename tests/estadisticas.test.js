@@ -141,7 +141,7 @@ test('instalada desde la tienda, el panel no finge ceros en los bloqueos de red'
   const { nodes } = panel({ stats: sample }, {});
   await tick();
   assert.deepStrictEqual(['ads', 'trackers', 'youtube', 'twitch', 'sponsor'].map((id) => nodes[id].textContent), ['—', '—', '1', '0', '2']);
-  assert.deepStrictEqual(nodes.domains.children.map((row) => row.textContent), ['Chrome no da este dato a las extensiones instaladas.']);
+  assert.deepStrictEqual(nodes.domains.children.map((row) => row.textContent), ['El navegador no da este dato a las extensiones instaladas.']);
 });
 
 test('con el dato de red disponible, ese aviso no aparece', async () => {
