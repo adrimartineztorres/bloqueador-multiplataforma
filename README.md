@@ -71,7 +71,9 @@ Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de Gi
 
 ## Cookies de rastreo
 
-Con **Borrar cookies de rastreo** (encendido de inicio) las cookies de publicidad y analítica conocidas (lista en `cookies.js`) se borran nada más crearse, aunque pulses «Aceptar». No toca la sesión ni tu respuesta al aviso. La web guarda que aceptaste y puede seguir registrando tu IP y lo que lees; `localStorage` no se limpia.
+Con **Borrar cookies de rastreo** (encendido de inicio), las cookies de publicidad y analítica conocidas (lista en `cookies.js`) se borran en cuanto se crean, también si pulsas «Aceptar» en el aviso. No cierra tu sesión ni cambia tu respuesta al aviso.
+
+Esto no te hace anónimo: la web puede seguir viendo tu IP y lo que visitas en ella. Tampoco se borran las cookies que no están en la lista ni lo que la web guarde en `localStorage` (otro almacén del navegador).
 
 ## Listas de bloqueo
 
