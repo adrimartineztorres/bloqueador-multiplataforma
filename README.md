@@ -19,7 +19,7 @@ La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 
 
 Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `brave://extensions` u `opera://extensions`.
 
-Para **Firefox** (140 o superior; 142 en Android) hay un zip propio: `node tools/package.js --firefox`. Lleva los mismos archivos con otro manifiesto. En Firefox no se muestran las cifras de anuncios y rastreadores bloqueados, y en Android las estadísticas se abren en una pestaña.
+Para **Firefox** (140 o superior; 142 en Android) hay un zip propio: `node tools/package.js --firefox`. Lleva los mismos archivos con otro manifiesto. En Firefox no se muestran las cifras de anuncios y rastreadores bloqueados, y en Android las estadísticas se abren en una pestaña. Todavía no está publicada en addons.mozilla.org, y la versión estable de Firefox solo instala extensiones firmadas.
 
 ## Consentimiento de datos
 
@@ -143,3 +143,147 @@ node --test "tests/*.test.js"
 ## Licencias
 
 Ver [LEGAL-NOTICES.md](LEGAL-NOTICES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el código propio bajo licencia MIT ([LICENSE](LICENSE)).
+
+## 🇬🇧 English
+
+The extension lives in `extension/`. It requires Chrome 118 or later (or an equivalent Chromium browser). The extension's interface is in Spanish; button and switch names are quoted as they appear, with a translation.
+
+### Loading it in Chrome
+
+1. Open `chrome://extensions/`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the `extension` folder.
+4. Reload any YouTube and Twitch tabs that were already open.
+
+After changing the code, click the reload button on the extension's card and reload the tab.
+
+### Other browsers
+
+The same folder works in other desktop Chromium browsers. Version 1.11.1 was tested on Windows with Edge 159, Brave 1.101 and Opera 142: loading, rule-based blocking, element hiding, cookie removal and the panel. Real YouTube or Twitch videos were not tested.
+
+To load it unpacked, follow the same steps at `edge://extensions`, `brave://extensions` or `opera://extensions`.
+
+For **Firefox** (140 or later; 142 on Android) there is a separate zip: `node tools/package.js --firefox`. It contains the same files with a different manifest. Firefox does not show the blocked ads and trackers figures, and on Android the statistics open in a tab. It is not published on addons.mozilla.org yet, and the stable version of Firefox only installs signed extensions.
+
+### Data consent
+
+The first time, the toolbar popup asks. Until you click «Aceptar» (Accept) there is no log or statistics, no cookies are deleted and SponsorBlock is not contacted; blocking works all the same. The published policy is in `web/privacy.html`.
+
+### How it works
+
+| Module | File | Technique |
+|---|---|---|
+| Network | `rules.json` | Static `declarativeNetRequest` rules, evaluated by the browser. The icon shows how many requests were blocked. |
+| YouTube | `content/youtube-injector.js` | Removes the ad keys from the responses; if an ad starts anyway, it mutes it, skips it and restores volume and speed. |
+| Sponsors | `content/sponsor-*.js` | On by default. See below. |
+| Twitch | `content/twitch-injector.js` | Intercepts the `.m3u8` playlists inside the player's Web Worker. When there are ads, it asks for a clean alternative stream; if there is none, it filters out the ad segments. |
+
+The YouTube and Twitch scripts are registered from `background.js` with `world: "MAIN"` and `runAt: "document_start"`, so that each switch in the popup really turns them on or off.
+
+### Sponsors (SponsorBlock)
+
+It is on by default and can be turned off in the popup with **Saltar patrocinios** (Skip sponsors); reload the YouTube tab for it to take effect. It uses the [SponsorBlock](https://sponsor.ajay.app/) database (CC BY-NC-SA 4.0: non-commercial use, with attribution). The client is our own; no code or icons were copied from their extension (GPL-3.0).
+
+- **Categories:** 8, each set to «Saltar sin preguntar» (skip automatically), «Preguntar antes» (ask first) or «No saltar» (don't skip). By default all eight are skipped automatically.
+- **In the player:** a double-arrow button in the right-hand controls, colored segments on the progress bar, and a notice with «Deshacer» (Undo) and voting.
+- **Contributing:** open the button, click «Marcar inicio» (mark start) and «Marcar fin» (mark end), choose a category, «Enviar» (submit) and confirm. It is **public**. Read their [guidelines](https://wiki.sponsor.ajay.app/w/Guidelines) first: wrong submissions can get your ID blocked.
+- **Privacy:** to look up segments, 4 characters of the video's hash are sent. When voting or submitting, the video and a random ID stored in your browser are sent (it is lost if you uninstall).
+- **Embedded videos with a playlist:** if the embedded video carries a playlist (`list` parameter, or `playlist` with other videos), sponsors are neither looked up nor skipped, because there is no way to know which video is playing. A `playlist` with the same video (loop) does work.
+- **Not included:** muting segments, chapters, «highlight», full-video labels, channel allowlist, statistics or username.
+
+### Cookie banners
+
+With **Avisos de cookies** (Cookie banners, on by default), the consent banners recognized by the [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, see `rules/NOTICE.txt`) are hidden with CSS: generic selectors in `cosmetic/banners.css` (main frame only) and per-site ones in `cosmetic/banner-sites.json`, read on demand. It has its own switch and works even if you turn ad blocking off; it does nothing on a paused site.
+
+- **It only hides:** it does not click «Reject» or save your answer. If you touch nothing, the site receives no consent.
+- **Paid «cookie walls» are not covered** (`Accept and read for free` or `Subscribe`), such as those used by El País, El Mundo or Xataka: that list deliberately does not hide them, because the page would become unusable. Checked on Chrome 158.
+- Checked: on a local page, the generic selector is hidden with the switch on and not with it off; normal content is left alone. On Marca, memory use was the same with and without the switch (930 and 929 MB across 11 processes).
+
+### Anti-adblock notices
+
+**YouTube:** besides removing ads, the «ad blockers are not allowed» message (`enforcementMessageViewModel`) is removed from the player responses. If it still gets drawn, the dialog is deleted, scrolling is restored and the video it paused is resumed. There is no guarantee that YouTube won't detect you: it is an ongoing race. Checked on Chrome 158 by simulating the dialog; I have not been able to trigger the real message.
+
+**Other sites:**
+
+Google's messaging system (`fundingchoicesmessages.google.com`) is blocked on all sites, with the **Anuncios y avisos** (Ads and notices) switch. Some sites also use that system for their cookie banner, which will not appear either. Notices built with other systems are not covered.
+
+### Privacy in addresses and headers
+
+With «Anuncios y avisos» on (and except on paused sites):
+
+- **Clean links:** when a page is opened, tracking parameters are removed from the address (`utm_*`, `fbclid`, `gclid`, `msclkid`…). The list is in `background.js` (`TRACKING_PARAMS`).
+- **«Do not track me»:** requests carry the `Sec-GPC: 1` header (Global Privacy Control), except those covered by one of EasyList's 1,365 exceptions: there Chrome gives the exception priority (according to the API documentation; I have not tested it). The same applies to parameter cleaning.
+- **Allow on this page:** next to each blocked domain in the panel there is a «Permitir» (Allow) button that lets it through on that site only and reloads the tab; allowed ones are listed at the top with «Quitar» (Remove). Maximum 100. A «patrón: …» (pattern) row cannot be allowed.
+
+Checked on a real Chrome 158: parameters are removed, a local server receives `Sec-GPC: 1`, addresses without parameters do not loop, and the permission only affects the chosen site. Parameters are not removed with a regular expression because the list does not fit in the 2 KB Chrome allows, and it would reject all the dynamic rules, pausing included.
+
+### New version notice
+
+Only if the extension is **loaded unpacked** (for example, downloaded from GitHub): at most once a day it checks the latest version published in [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) and, if it is newer, the popup shows «Hay una versión nueva» (There is a new version) with the link. The check is a public request to `api.github.com` that sends none of your data (GitHub sees your IP address, as with any request). When installed from the Chrome Web Store it checks nothing: Chrome updates it automatically. The code is in `update-check.js`.
+
+### Tracking cookies
+
+With **Borrar cookies de rastreo** (Delete tracking cookies, on by default), known advertising and analytics cookies (list in `cookies.js`) are deleted as soon as they are created, even if you click «Accept» on the banner. It does not sign you out or change your answer to the banner.
+
+This does not make you anonymous: the site can still see your IP address and what you visit on it. Cookies that are not on the list, and whatever the site stores in `localStorage` (another browser storage area), are not deleted either.
+
+### Blocking lists
+
+Besides `rules.json`, it includes [EasyList and EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, see `rules/NOTICE.txt`; `cookies.txt` comes from `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) and hides the empty ad slots in pages. For the latter it asks for access to all sites. To update them, download `easylist.txt` and `easyprivacy.txt` into a folder and run:
+
+```
+node tools/convert-lists.js <folder with easylist.txt, easyprivacy.txt and cookies.txt>
+```
+
+Without a folder it shows how to use it. If a list is missing or invalid, it warns you and changes no files.
+
+### The toolbar popup
+
+It shows the current site, what has been blocked **on this page** (the same number as the icon) and **in total** (since the last reset; only with the extension loaded unpacked). These are ad and tracker requests blocked at network level. **Pausar en este sitio** (Pause on this site) lets everything through on that domain and its subdomains, and reloads the tab. The status is shown at the top (Protected, Paused, Off), the switches are below, and **Registro y ajustes** (Log and settings) opens another screen with two tabs: the log (by day, with search and filters) and the settings (paused sites with «Reanudar» (Resume), and sponsor categories). The popup follows WCAG 2.2 AA for contrast and keyboard use, and respects dark mode, high contrast and reduced motion.
+
+### Live statistics
+
+In the toolbar popup, **Estadísticas** (Statistics) opens a side panel that stays open while you browse: ads and trackers blocked at network level, actions taken on YouTube and Twitch, sponsors skipped and the 10 most blocked domains. **Poner a cero** (Reset) restarts the totals. Ads, trackers and domains, as in the log, are only counted with the extension loaded unpacked. The YouTube and Twitch figures are the number of times it acted, not the number of ads.
+
+#### On this page
+
+At the top of the side panel, **En esta página** (On this page) shows the active tab's site and two independently scrolling lists, which update on their own and follow the tab you are looking at:
+
+- **Blocked scripts and requests:** domain and number of times. With the extension loaded unpacked, the type is shown too (script, image…). When installed from the store, Chrome only says which rule matched: the domain is inferred from the rule, there is no reliable type, and rules without a domain show the piece of address they block, for example «patrón: /pixelcounter.». There are 15 rules per list that group from 2 to tens of thousands of domains (ad rule 1266 has 48,762): Chrome does not say which one matched, so they show as «grupo de N dominios» (group of N domains) and have no «Permitir» button. Measured: of the ad and privacy rules, 62% to 65% yield a domain; the rest are pieces of addresses or groups. Checked on a real Chrome simulating the store version: on Marca, 10 matches showed as 7 entries, two of them «patrón: …». Chrome also limits that query to 20 every 10 minutes (verified): the panel asks every 35 s, so this list lags; if Chrome refuses, it stops asking, says so and retries after 5 minutes.
+- **Deleted cookies:** name and domain, never the value. Only those recognized by `cookies.js` appear. A third-party cookie is attributed to a page if its domain matches the site or something blocked on it; otherwise it is deleted anyway but does not show in any list. The sweep of already existing cookies runs at startup and every time a setting, a pause or a permission changes, and is not recorded.
+
+The data is kept in `chrome.storage.session`: there is no history, it resets when you navigate to another address (reloading the same address does not reset it), it is deleted when you close the tab or the browser, and it only stores domains, never addresses. The previous totals are below, folded under **Totales** (Totals).
+
+### Log
+
+The popup shows the last 200 entries: YouTube and Twitch ads, skipped sponsors and blocked domains. Domains are only recorded with the extension loaded unpacked (Chrome does not give that detail to extensions installed from the store). It requires the `declarativeNetRequestFeedback` permission, which Chrome describes as access to your browsing history. That permission also provides the **on this page** figure in the popup: without it, the figure would disappear and `popup/popup.js` would need adapting.
+
+### GitHub Actions
+
+- **Tests** (`tests.yml`): the tests run on every push and every Pull Request.
+- **Lists** (`lists.yml`): every Monday it downloads EasyList and EasyPrivacy and regenerates the rules. If there are changes and the tests pass, it pushes the `listas/YYYY-MM-DD` branch (and opens the Pull Request if «Allow GitHub Actions to create and approve pull requests» is enabled in *Settings → Actions → General*). It publishes nothing: you review, merge and bump the version. It can be run manually from the *Actions* tab.
+- **Release** (`release.yml`): when you push a `vX.Y.Z` tag matching the manifest version, it runs the tests, builds the zip and publishes the Release with it. That is the Release the new version notice reads. Example: `git tag v1.9.2 && git push origin v1.9.2`.
+
+### Testing
+
+The tests and the tools in `tools/` need Node 22.2 or later (tested with Node 26).
+
+```
+node --test "tests/*.test.js"
+```
+
+### Known limitations
+
+- **YouTube:** on videos with ads there is a wait before they start. Measured on 4 videos while signed out: 6–12 s opening the link and 10–26 s clicking through from search. The ad does not appear. Since the ads are not played, YouTube answers with a wait order (`backoff`) and holds the video back even if the browser ignores it. Several fixes were tried without removing it. If it bothers you more than the ads, turn off the YouTube switch in the popup.
+- **Twitch:** if the manifest contains only ads and there is no alternative stream, the ad is shown. This is deliberate: emptying the list would freeze the video.
+- **Twitch:** there may be a small jump when switching to the alternative stream and back.
+- **Twitch:** the wait for the clean stream is capped at about 4 s; if it runs out, the ads are cut from the original list.
+- **Sponsors on embedded videos:** if the embedding site swaps the video using the player API without changing the address, this is not covered: the previous video's segments may be applied.
+- **«En esta página» panel in the installed version:** Chrome's query limit (20 every 10 minutes) is shared by the whole extension, not per panel. With the panel open in two windows, or opened and closed several times, the limit is exceeded and the notice stays for 5 minutes.
+- **Incognito:** if you allow the extension in incognito, the log and totals store the site and time of blocks in those tabs, with no time limit, as with any other. Click «Borrar» (Clear) in the log if you don't want that.
+- YouTube and Twitch change often. If something changes, the code lets the original response through and keys, selectors or markers will need updating.
+- With EasyList and EasyPrivacy bundled, the lists are only updated by regenerating them (see above). Filters that Chrome cannot express are omitted: pop-ups, regular expressions, replacements and advanced selectors.
+
+### Licenses
+
+See [LEGAL-NOTICES.md](LEGAL-NOTICES.md) (in Spanish): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) and our own code under the MIT license ([LICENSE](LICENSE)).

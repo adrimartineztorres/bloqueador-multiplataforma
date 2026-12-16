@@ -142,7 +142,7 @@ test('sin contador del icono, la cifra «en esta página» se oculta en vez de m
   const nodes = {};
   const byId = (id) => (nodes[id] ??= new FakeElement('div'));
   loadScript('popup/popup.js', {
-    document: { querySelectorAll: () => [], getElementById: (id) => (['page', 'page-card', 'total', 'total-card', 'host', 'pause', 'state', 'status'].includes(id) ? byId(id) : null) },
+    document: { querySelectorAll: () => [], getElementById: (id) => (['page', 'page-card', 'total', 'total-card', 'host', 'pause', 'state', 'status', 'gear', 'options'].includes(id) ? byId(id) : null) },
     chrome: {
       storage: { local: { get: async () => ({}), set: async () => {} }, onChanged: { addListener: () => {} } },
       tabs: { query: async () => [{ id: 1, url: 'https://web.es/' }] },
@@ -162,6 +162,6 @@ test('el popup tiene el contenedor que oculta la cifra «en esta página»', () 
 
 test('la release publica los dos zips', () => {
   const workflow = fs.readFileSync(path.join(ROOT, '..', '.github', 'workflows', 'release.yml'), 'utf8');
-  assert.match(workflow, /empaquetar\.js --firefox/);
+  assert.match(workflow, /package\.js --firefox/);
   assert.match(workflow, /gh release create [^\n]*extension\.zip extension-firefox\.zip/);
 });
