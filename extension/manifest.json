@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Bloqueador Multi-Plataforma",
-  "version": "1.11.3",
+  "name": "Bloqueador Youtube/Twitch",
+  "version": "1.11.4",
   "description": "Bloquea anuncios y rastreadores, y reduce los anuncios de YouTube y Twitch.",
   "minimum_chrome_version": "118",
   "permissions": [
@@ -42,7 +42,7 @@
   },
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Bloqueador Multi-Plataforma"
+    "default_title": "Bloqueador Youtube/Twitch"
   },
   "icons": {
     "16": "icons/icon16.png",
