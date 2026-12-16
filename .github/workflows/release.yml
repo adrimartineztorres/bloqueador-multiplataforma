@@ -26,7 +26,8 @@ jobs:
           fi
       - run: node --test "tests/*.test.js"
       - run: node tools/package.js
+      - run: node tools/package.js --firefox
       - name: Publica la Release con el zip
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" extension.zip --title "${GITHUB_REF_NAME#v}" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" extension.zip extension-firefox.zip --title "${GITHUB_REF_NAME#v}" --generate-notes

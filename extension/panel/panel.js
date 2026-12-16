@@ -26,7 +26,7 @@
     const list = byId('domains');
     list.textContent = '';
     if (noNetworkData) {
-      note(list, 'Chrome no da este dato a las extensiones instaladas.');
+      note(list, 'El navegador no da este dato a las extensiones instaladas.');
       return;
     }
     const top = Object.entries(stats?.domains || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);

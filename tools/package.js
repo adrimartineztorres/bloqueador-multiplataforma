@@ -1,5 +1,6 @@
 // Empaqueta extension/ en un zip para la Chrome Web Store, sin dependencias.
-// Uso: node tools/package.js [ruta-de-salida.zip]
+// Uso: node tools/package.js [--firefox] [ruta-de-salida.zip]
+// Con --firefox los archivos son los mismos y solo cambia el manifiesto.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -8,6 +9,36 @@ const SOURCE = path.join(__dirname, '..', 'extension');
 const DEFAULT_OUTPUT = path.join(__dirname, '..', 'extension.zip');
 // _metadata/ lo genera Chrome al cargar la extensión y no va en el paquete.
 const EXCLUDED_DIRS = new Set(['_metadata']);
+const FIREFOX_OUTPUT = path.join(__dirname, '..', 'extension-firefox.zip');
+// Firefox no tiene service worker de extensión: carga estos scripts en este orden.
+const BACKGROUND_SCRIPTS = ['cosmetic/exceptions.js', 'cookies.js', 'page-log.js', 'update-check.js', 'background.js'];
+// Permisos que solo existen en Chrome.
+const CHROME_PERMISSIONS = new Set(['sidePanel', 'declarativeNetRequestFeedback']);
+
+// Deriva el manifiesto de Firefox a partir del de Chrome, sin modificarlo.
+function firefoxManifest(chrome) {
+  const { side_panel: panel, minimum_chrome_version: _minimum, ...manifest } = structuredClone(chrome);
+  return {
+    ...manifest,
+    permissions: manifest.permissions.filter((permission) => !CHROME_PERMISSIONS.has(permission)),
+    background: { scripts: [...BACKGROUND_SCRIPTS] },
+    sidebar_action: {
+      default_panel: panel.default_path,
+      default_title: manifest.name,
+      default_icon: manifest.icons,
+      open_at_install: false,
+    },
+    browser_specific_settings: {
+      gecko: {
+        id: 'bloqueador-multiplataforma@adrimartineztorres',
+        strict_min_version: '140.0',
+        // SponsorBlock recibe parte del código del vídeo: Mozilla pide declararlo.
+        data_collection_permissions: { required: ['browsingActivity'] },
+      },
+      gecko_android: { strict_min_version: '142.0' },
+    },
+  };
+}
 
 // Devuelve las rutas relativas (con «/») de los archivos que entran en el zip, ordenadas.
 function listFiles(source = SOURCE, dir = '') {
@@ -30,13 +61,16 @@ function dosDateTime(date) {
 }
 
 // Construye el zip en memoria: cabecera local + datos por archivo, directorio central y cierre.
-function buildZip(source = SOURCE) {
+function buildZip(source = SOURCE, { firefox = false } = {}) {
   const locals = [];
   const centrals = [];
   let offset = 0;
   for (const name of listFiles(source)) {
     const file = path.join(source, name);
-    const data = fs.readFileSync(file);
+    let data = fs.readFileSync(file);
+    if (firefox && name === 'manifest.json') {
+      data = Buffer.from(`${JSON.stringify(firefoxManifest(JSON.parse(data)), null, 2)}\n`);
+    }
     const compressed = zlib.deflateRawSync(data, { level: 9 });
     const crc = zlib.crc32(data);
     const nameBytes = Buffer.from(name, 'utf8');
@@ -87,16 +121,19 @@ function buildZip(source = SOURCE) {
 }
 
 // Escribe el zip en la ruta indicada y devuelve cuántos archivos lleva.
-function pack(output = DEFAULT_OUTPUT, source = SOURCE) {
-  fs.writeFileSync(output, buildZip(source));
+function pack(output = DEFAULT_OUTPUT, source = SOURCE, options = {}) {
+  fs.writeFileSync(output, buildZip(source, options));
   return listFiles(source).length;
 }
 
-module.exports = { listFiles, buildZip, pack, SOURCE };
+module.exports = { listFiles, buildZip, pack, firefoxManifest, SOURCE };
 
 if (require.main === module) {
-  const output = path.resolve(process.argv[2] || DEFAULT_OUTPUT);
-  const count = pack(output);
+  const args = process.argv.slice(2);
+  const firefox = args.includes('--firefox');
+  const [target] = args.filter((arg) => arg !== '--firefox');
+  const output = path.resolve(target || (firefox ? FIREFOX_OUTPUT : DEFAULT_OUTPUT));
+  const count = pack(output, SOURCE, { firefox });
   const relative = path.relative(process.cwd(), output);
   const shown = relative && !relative.startsWith('..') && !path.isAbsolute(relative) ? relative : output;
   console.log(`${shown}: ${count} archivos`);

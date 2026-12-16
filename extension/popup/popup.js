@@ -111,10 +111,14 @@
     else if (settings.network === false) state = ['off', 'Desactivado'];
     byId('status')?.setAttribute('data-state', state[0]);
     if (byId('state')) byId('state').textContent = state[1];
-    // Con declarativeNetRequestFeedback, el texto del icono es el número de bloqueos de la pestaña.
-    byId('page').textContent = (await chrome.action.getBadgeText({ tabId: tab.id })) || '0';
-    // Instalada desde la tienda no llegan los bloqueos de red: un 0 fijo engañaría.
     const dnr = chrome.declarativeNetRequest;
+    // Con declarativeNetRequestFeedback, el texto del icono es el número de bloqueos de la pestaña.
+    // Sin contador en el icono (Firefox) no hay cifra: un 0 fijo engañaría.
+    const noPageCount = Boolean(dnr && !dnr.setExtensionActionOptions);
+    const pageCard = byId('page-card');
+    if (pageCard) pageCard.hidden = noPageCount;
+    if (!noPageCount) byId('page').textContent = (await chrome.action.getBadgeText({ tabId: tab.id })) || '0';
+    // Instalada desde la tienda no llegan los bloqueos de red: un 0 fijo engañaría.
     const noNetworkData = Boolean(dnr && !dnr.onRuleMatchedDebug);
     const card = byId('total-card');
     if (card) card.hidden = noNetworkData;
@@ -132,13 +136,19 @@
   await render();
 })();
 
-// Panel lateral con los totales. open() exige el clic: la ventana se averigua antes.
+// Totales: panel lateral en Chrome, barra lateral en Firefox y, en Android, una pestaña.
+// Abrir el panel o la barra exige el clic: la ventana se averigua antes.
 (async () => {
   const button = document.getElementById('stats');
   if (!button) return;
-  const { id: windowId } = await chrome.windows.getCurrent();
+  // Android no tiene chrome.windows: solo se pide donde hay panel lateral.
+  const windowId = chrome.sidePanel ? (await chrome.windows.getCurrent()).id : null;
   button.addEventListener('click', () => {
-    chrome.sidePanel.open({ windowId }).catch((error) => console.warn('Bloqueador:', error));
+    let opening;
+    if (chrome.sidePanel) opening = chrome.sidePanel.open({ windowId });
+    else if (chrome.sidebarAction) opening = chrome.sidebarAction.open();
+    else opening = chrome.tabs.create({ url: chrome.runtime.getURL('panel/panel.html') });
+    Promise.resolve(opening).catch((error) => console.warn('Bloqueador:', error));
   });
 })();
 

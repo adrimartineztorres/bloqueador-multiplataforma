@@ -19,6 +19,8 @@ La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 
 
 Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `brave://extensions` u `opera://extensions`.
 
+Para **Firefox** (140 o superior; 142 en Android) hay un zip propio: `node tools/package.js --firefox`. Lleva los mismos archivos con otro manifiesto. En Firefox no se muestran las cifras de anuncios y rastreadores bloqueados, y en Android las estadísticas se abren en una pestaña. Todavía no está publicada en addons.mozilla.org, y la versión estable de Firefox solo instala extensiones firmadas.
+
 ## Consentimiento de datos
 
 La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacy.html`.
@@ -160,6 +162,8 @@ After changing the code, click the reload button on the extension's card and rel
 The same folder works in other desktop Chromium browsers. Version 1.11.1 was tested on Windows with Edge 159, Brave 1.101 and Opera 142: loading, rule-based blocking, element hiding, cookie removal and the panel. Real YouTube or Twitch videos were not tested.
 
 To load it unpacked, follow the same steps at `edge://extensions`, `brave://extensions` or `opera://extensions`.
+
+For **Firefox** (140 or later; 142 on Android) there is a separate zip: `node tools/package.js --firefox`. It contains the same files with a different manifest. Firefox does not show the blocked ads and trackers figures, and on Android the statistics open in a tab. It is not published on addons.mozilla.org yet, and the stable version of Firefox only installs signed extensions.
 
 ### Data consent
 
