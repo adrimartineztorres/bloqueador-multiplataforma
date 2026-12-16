@@ -6,7 +6,7 @@ const REPO = 'https://github.com/adrimartineztorres/bloqueador-multiplataforma';
 
 function setup({ installType = 'development', version = '1.9.0', store = {}, release, ok = true, now = 1_000_000_000_000 } = {}) {
   const fetched = [];
-  const { Actualizar } = loadScript('actualizar.js', {
+  const { Actualizar } = loadScript('update-check.js', {
     Date: { now: () => now },
     chrome: {
       runtime: { getManifest: () => ({ version }) },

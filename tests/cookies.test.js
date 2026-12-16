@@ -50,7 +50,7 @@ function setup(store = {}, jar = [], cookies = {}, tabs = []) {
     },
     tabs: { reload: async (id) => reloaded.push(id), query: async () => tabs },
   };
-  const context = loadScript(['cookies.js', 'pagina.js', 'background.js'], { chrome });
+  const context = loadScript(['cookies.js', 'page-log.js', 'background.js'], { chrome });
   return { listeners, removed, reloaded, PageLog: context.PageLog };
 }
 

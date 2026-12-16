@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { ROOT, loadScript, tick } = require('./helpers');
-const { convert, build } = require('../herramientas/convertir-lista');
+const { convert, build } = require('../tools/convert-lists');
 
 const run = (...lines) => convert(['[Adblock Plus 2.0]', '! comentario', ...lines].join('\n'));
 const only = (line) => {
@@ -142,17 +142,17 @@ test('el conversor con listas válidas escribe las reglas, la ocultación y el a
   build(source, out);
   const read = (file) => fs.readFileSync(path.join(out, file), 'utf8');
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['cosmetic', 'rules']);
-  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'rules')).sort(), ['AVISO.txt', 'anuncios.json', 'privacidad.json']);
-  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'cosmetic')).sort(), ['avisos-sitios.json', 'avisos.css', 'excepciones.js', 'generico.css', 'sitios.json']);
-  assert.deepStrictEqual(JSON.parse(read('rules/anuncios.json')), convert(EASYLIST).rules);
-  assert.deepStrictEqual(JSON.parse(read('rules/privacidad.json')), convert(EASYPRIVACY).rules);
-  assert.strictEqual(read('cosmetic/generico.css'), '.banner{display:none!important}\n');
-  assert.deepStrictEqual(JSON.parse(read('cosmetic/sitios.json')), { 'uno.com': ['.lateral'] });
-  assert.strictEqual(read('cosmetic/excepciones.js'), 'self.NO_GENERIC = ["limpio.com"];\n');
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'rules')).sort(), ['NOTICE.txt', 'ads.json', 'privacy.json']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(out, 'cosmetic')).sort(), ['banner-sites.json', 'banners.css', 'exceptions.js', 'generic.css', 'sites.json']);
+  assert.deepStrictEqual(JSON.parse(read('rules/ads.json')), convert(EASYLIST).rules);
+  assert.deepStrictEqual(JSON.parse(read('rules/privacy.json')), convert(EASYPRIVACY).rules);
+  assert.strictEqual(read('cosmetic/generic.css'), '.banner{display:none!important}\n');
+  assert.deepStrictEqual(JSON.parse(read('cosmetic/sites.json')), { 'uno.com': ['.lateral'] });
+  assert.strictEqual(read('cosmetic/exceptions.js'), 'self.NO_GENERIC = ["limpio.com"];\n');
   // Los avisos de cookies solo se ocultan: sus reglas de red no se usan.
-  assert.strictEqual(read('cosmetic/avisos.css'), '.cookie-banner{display:none!important}\n');
-  assert.deepStrictEqual(JSON.parse(read('cosmetic/avisos-sitios.json')), { 'uno.com': ['#consent'] });
-  assert.match(read('rules/AVISO.txt'), /Versiones: easylist 202612080000, easyprivacy 202612080001, cookies 202612080002/);
+  assert.strictEqual(read('cosmetic/banners.css'), '.cookie-banner{display:none!important}\n');
+  assert.deepStrictEqual(JSON.parse(read('cosmetic/banner-sites.json')), { 'uno.com': ['#consent'] });
+  assert.match(read('rules/NOTICE.txt'), /Versiones: easylist 202612080000, easyprivacy 202612080001, cookies 202612080002/);
 });
 
 function background({ store = {}, sites = {} } = {}) {
@@ -198,7 +198,7 @@ test('con la red activada enciende las tres listas y la ocultación; apagada, na
   listeners.installed();
   await tick();
   assert.deepStrictEqual([...rulesets], ['bloqueo', 'anuncios', 'privacidad']);
-  assert.deepStrictEqual([...registered.get('ocultar').css], ['cosmetic/generico.css']);
+  assert.deepStrictEqual([...registered.get('ocultar').css], ['cosmetic/generic.css']);
   assert.deepStrictEqual([...registered.get('ocultar').excludeMatches], ['*://*.limpio.com/*']);
   assert.ok(registered.has('sitios'));
   store.settings = { network: false, avisos: false };
@@ -256,11 +256,11 @@ test('un selector repetido en las dos listas se guarda una sola vez', (t) => {
   const { source, out } = workspace(t, { easylist: EASYLIST, easyprivacy: `${EASYPRIVACY}uno.com##.lateral\n`, cookies: COOKIES });
   t.mock.method(console, 'log', () => {});
   build(source, out);
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out, 'cosmetic/sitios.json'), 'utf8')), { 'uno.com': ['.lateral'] });
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(out, 'cosmetic/sites.json'), 'utf8')), { 'uno.com': ['.lateral'] });
 });
 
 test('el resumen cuenta reglas añadidas y quitadas sin fiarse de los ids', () => {
-  const { compare, summary } = require('../herramientas/resumen-listas');
+  const { compare, summary } = require('../tools/summarize-lists');
   const block = (id, urlFilter) => ({ id, priority: 1, action: { type: 'block' }, condition: { urlFilter } });
   const antes = [block(1, 'a'), block(2, 'b'), block(3, 'c')];
   const ahora = [block(1, 'b'), block(2, 'c'), block(3, 'd')]; // ids renumerados: a sale, d entra
@@ -271,11 +271,11 @@ test('el resumen cuenta reglas añadidas y quitadas sin fiarse de los ids', () =
 });
 
 test('un cambio de más del 20 % marca la actualización como grande y el workflow no sube la rama', () => {
-  const { isBig } = require('../herramientas/resumen-listas');
+  const { isBig } = require('../tools/summarize-lists');
   assert.strictEqual(isBig([{ before: 100, added: 21, removed: 0 }]), true);
   assert.strictEqual(isBig([{ before: 100, added: 10, removed: 10 }]), false);
   assert.strictEqual(isBig([{ before: 0, added: 50, removed: 0 }]), false); // sin reglas previas no hay con qué comparar
-  const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/listas.yml'), 'utf8');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/lists.yml'), 'utf8');
   const parar = wf.indexOf("steps.resumen.outputs.grande == 'si'");
   const subir = wf.indexOf('Sube la rama');
   assert.ok(parar > 0 && parar < subir, 'el paso que para debe ir antes de subir la rama');

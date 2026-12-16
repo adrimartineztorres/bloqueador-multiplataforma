@@ -5,13 +5,13 @@
 <details>
 <summary>🇬🇧 English</summary>
 
-The extension lives in `extension-bloqueadora/`. It requires Chrome 118 or later (or an equivalent Chromium browser). The extension's interface is in Spanish; button and switch names are quoted as they appear, with a translation.
+The extension lives in `extension/`. It requires Chrome 118 or later (or an equivalent Chromium browser). The extension's interface is in Spanish; button and switch names are quoted as they appear, with a translation.
 
 ## Loading it in Chrome
 
 1. Open `chrome://extensions/`.
 2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick the `extension-bloqueadora` folder.
+3. Click **Load unpacked** and pick the `extension` folder.
 4. Reload any YouTube and Twitch tabs that were already open.
 
 After changing the code, click the reload button on the extension's card and reload the tab.
@@ -24,7 +24,7 @@ To load it unpacked, follow the same steps at `edge://extensions`, `brave://exte
 
 ## Data consent
 
-The first time, the toolbar popup asks. Until you click «Aceptar» (Accept) there is no log or statistics, no cookies are deleted and SponsorBlock is not contacted; blocking works all the same. The published policy is in `web/privacidad.html`.
+The first time, the toolbar popup asks. Until you click «Aceptar» (Accept) there is no log or statistics, no cookies are deleted and SponsorBlock is not contacted; blocking works all the same. The published policy is in `web/privacy.html`.
 
 ## How it works
 
@@ -50,7 +50,7 @@ It is on by default and can be turned off in the popup with **Saltar patrocinios
 
 ## Cookie banners
 
-With **Avisos de cookies** (Cookie banners, on by default), the consent banners recognized by the [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, see `rules/AVISO.txt`) are hidden with CSS: generic selectors in `cosmetic/avisos.css` (main frame only) and per-site ones in `cosmetic/avisos-sitios.json`, read on demand. It has its own switch and works even if you turn ad blocking off; it does nothing on a paused site.
+With **Avisos de cookies** (Cookie banners, on by default), the consent banners recognized by the [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, see `rules/NOTICE.txt`) are hidden with CSS: generic selectors in `cosmetic/banners.css` (main frame only) and per-site ones in `cosmetic/banner-sites.json`, read on demand. It has its own switch and works even if you turn ad blocking off; it does nothing on a paused site.
 
 - **It only hides:** it does not click «Reject» or save your answer. If you touch nothing, the site receives no consent.
 - **Paid «cookie walls» are not covered** (`Accept and read for free` or `Subscribe`), such as those used by El País, El Mundo or Xataka: that list deliberately does not hide them, because the page would become unusable. Checked on Chrome 158.
@@ -76,7 +76,7 @@ Checked on a real Chrome 158: parameters are removed, a local server receives `S
 
 ## New version notice
 
-Only if the extension is **loaded unpacked** (for example, downloaded from GitHub): at most once a day it checks the latest version published in [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) and, if it is newer, the popup shows «Hay una versión nueva» (There is a new version) with the link. The check is a public request to `api.github.com` that sends none of your data (GitHub sees your IP address, as with any request). When installed from the Chrome Web Store it checks nothing: Chrome updates it automatically. The code is in `actualizar.js`.
+Only if the extension is **loaded unpacked** (for example, downloaded from GitHub): at most once a day it checks the latest version published in [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) and, if it is newer, the popup shows «Hay una versión nueva» (There is a new version) with the link. The check is a public request to `api.github.com` that sends none of your data (GitHub sees your IP address, as with any request). When installed from the Chrome Web Store it checks nothing: Chrome updates it automatically. The code is in `update-check.js`.
 
 ## Tracking cookies
 
@@ -86,10 +86,10 @@ This does not make you anonymous: the site can still see your IP address and wha
 
 ## Blocking lists
 
-Besides `rules.json`, it includes [EasyList and EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, see `rules/AVISO.txt`; `cookies.txt` comes from `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) and hides the empty ad slots in pages. For the latter it asks for access to all sites. To update them, download `easylist.txt` and `easyprivacy.txt` into a folder and run:
+Besides `rules.json`, it includes [EasyList and EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, see `rules/NOTICE.txt`; `cookies.txt` comes from `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) and hides the empty ad slots in pages. For the latter it asks for access to all sites. To update them, download `easylist.txt` and `easyprivacy.txt` into a folder and run:
 
 ```
-node herramientas/convertir-lista.js <folder with easylist.txt, easyprivacy.txt and cookies.txt>
+node tools/convert-lists.js <folder with easylist.txt, easyprivacy.txt and cookies.txt>
 ```
 
 Without a folder it shows how to use it. If a list is missing or invalid, it warns you and changes no files.
@@ -118,12 +118,12 @@ The popup shows the last 200 entries: YouTube and Twitch ads, skipped sponsors a
 ## GitHub Actions
 
 - **Tests** (`tests.yml`): the tests run on every push and every Pull Request.
-- **Lists** (`listas.yml`): every Monday it downloads EasyList and EasyPrivacy and regenerates the rules. If there are changes and the tests pass, it pushes the `listas/YYYY-MM-DD` branch (and opens the Pull Request if «Allow GitHub Actions to create and approve pull requests» is enabled in *Settings → Actions → General*). It publishes nothing: you review, merge and bump the version. It can be run manually from the *Actions* tab.
+- **Lists** (`lists.yml`): every Monday it downloads EasyList and EasyPrivacy and regenerates the rules. If there are changes and the tests pass, it pushes the `listas/YYYY-MM-DD` branch (and opens the Pull Request if «Allow GitHub Actions to create and approve pull requests» is enabled in *Settings → Actions → General*). It publishes nothing: you review, merge and bump the version. It can be run manually from the *Actions* tab.
 - **Release** (`release.yml`): when you push a `vX.Y.Z` tag matching the manifest version, it runs the tests, builds the zip and publishes the Release with it. That is the Release the new version notice reads. Example: `git tag v1.9.2 && git push origin v1.9.2`.
 
 ## Testing
 
-The tests and the tools in `herramientas/` need Node 22.2 or later (tested with Node 26).
+The tests and the tools in `tools/` need Node 22.2 or later (tested with Node 26).
 
 ```
 node --test "tests/*.test.js"
@@ -143,17 +143,17 @@ node --test "tests/*.test.js"
 
 ## Licenses
 
-See [AVISOS-LEGALES.md](AVISOS-LEGALES.md) (in Spanish): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) and our own code under the MIT license ([LICENSE](LICENSE)).
+See [LEGAL-NOTICES.md](LEGAL-NOTICES.md) (in Spanish): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) and our own code under the MIT license ([LICENSE](LICENSE)).
 
 </details>
 
-La extensión está en `extension-bloqueadora/`. Requiere Chrome 118 o superior (o un navegador Chromium equivalente).
+La extensión está en `extension/`. Requiere Chrome 118 o superior (o un navegador Chromium equivalente).
 
 ## Cargarla en Chrome
 
 1. Abre `chrome://extensions/`.
 2. Activa **Modo de desarrollador** (arriba a la derecha).
-3. Pulsa **Cargar descomprimida** y elige la carpeta `extension-bloqueadora`.
+3. Pulsa **Cargar descomprimida** y elige la carpeta `extension`.
 4. Recarga las pestañas de YouTube y Twitch que ya estuvieran abiertas.
 
 Tras modificar el código, pulsa el botón de recargar en la tarjeta de la extensión y recarga la pestaña.
@@ -166,7 +166,7 @@ Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `bra
 
 ## Consentimiento de datos
 
-La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacidad.html`.
+La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacy.html`.
 
 ## Cómo funciona
 
@@ -192,7 +192,7 @@ Viene activado: se puede apagar en el popup con **Saltar patrocinios** (recarga 
 
 ## Avisos de cookies
 
-Con **Avisos de cookies** (encendido de inicio) se ocultan con CSS los banners de consentimiento que reconoce la [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, ver `rules/AVISO.txt`): selectores genéricos en `cosmetic/avisos.css` (solo en el marco principal) y propios de cada sitio en `cosmetic/avisos-sitios.json`, que se leen bajo demanda. Tiene su propio interruptor y funciona aunque apagues el bloqueo de anuncios; en un sitio en pausa no actúa.
+Con **Avisos de cookies** (encendido de inicio) se ocultan con CSS los banners de consentimiento que reconoce la [Easylist Cookie List](https://easylist.to/) (CC BY 3.0, ver `rules/NOTICE.txt`): selectores genéricos en `cosmetic/banners.css` (solo en el marco principal) y propios de cada sitio en `cosmetic/banner-sites.json`, que se leen bajo demanda. Tiene su propio interruptor y funciona aunque apagues el bloqueo de anuncios; en un sitio en pausa no actúa.
 
 - **Solo oculta:** no pulsa «Rechazar» ni guarda tu respuesta. Sin tocar nada, la web no recibe consentimiento.
 - **No cubre los «muros de cookies» de pago** (`Aceptar y leer gratis` o `Suscribirme`) que usan, por ejemplo, El País, El Mundo o Xataka: esa lista no los oculta a propósito, porque la página queda inservible. Comprobado en Chrome 158.
@@ -218,7 +218,7 @@ Comprobado en Chrome 158 real: los parámetros se quitan, un servidor local reci
 
 ## Aviso de versión nueva
 
-Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de GitHub): como mucho una vez al día consulta la última versión publicada en [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) y, si es mayor, el popup muestra «Hay una versión nueva» con el enlace. La consulta es una petición pública a `api.github.com` sin enviar ningún dato tuyo (GitHub ve tu dirección IP, como en cualquier petición). Instalada desde la Chrome Web Store no consulta nada: Chrome la actualiza solo. El código está en `actualizar.js`.
+Solo si la extensión está **cargada descomprimida** (por ejemplo, bajada de GitHub): como mucho una vez al día consulta la última versión publicada en [Releases](https://github.com/adrimartineztorres/bloqueador-multiplataforma/releases) y, si es mayor, el popup muestra «Hay una versión nueva» con el enlace. La consulta es una petición pública a `api.github.com` sin enviar ningún dato tuyo (GitHub ve tu dirección IP, como en cualquier petición). Instalada desde la Chrome Web Store no consulta nada: Chrome la actualiza solo. El código está en `update-check.js`.
 
 ## Cookies de rastreo
 
@@ -228,10 +228,10 @@ Esto no te hace anónimo: la web puede seguir viendo tu IP y lo que visitas en e
 
 ## Listas de bloqueo
 
-Además de `rules.json`, incluye [EasyList y EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, ver `rules/AVISO.txt`; `cookies.txt` sale de `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) y oculta los huecos de anuncios en las páginas. Para esto último pide acceso a todas las webs. Para actualizarlas, descarga `easylist.txt` y `easyprivacy.txt` en una carpeta y ejecuta:
+Además de `rules.json`, incluye [EasyList y EasyPrivacy](https://easylist.to/) (CC BY-SA 3.0, ver `rules/NOTICE.txt`; `cookies.txt` sale de `https://secure.fanboy.co.nz/fanboy-cookiemonster.txt`) y oculta los huecos de anuncios en las páginas. Para esto último pide acceso a todas las webs. Para actualizarlas, descarga `easylist.txt` y `easyprivacy.txt` en una carpeta y ejecuta:
 
 ```
-node herramientas/convertir-lista.js <carpeta con easylist.txt, easyprivacy.txt y cookies.txt>
+node tools/convert-lists.js <carpeta con easylist.txt, easyprivacy.txt y cookies.txt>
 ```
 
 Sin carpeta muestra cómo usarlo. Si falta una lista o no es válida, avisa y no cambia ningún archivo.
@@ -260,12 +260,12 @@ El popup muestra las últimas 200 anotaciones: anuncios de YouTube y Twitch, pat
 ## Acciones de GitHub
 
 - **Tests** (`tests.yml`): se ejecutan los tests en cada subida y en cada Pull Request.
-- **Listas** (`listas.yml`): cada lunes baja EasyList y EasyPrivacy y regenera las reglas. Si hay cambios y los tests pasan, sube la rama `listas/AAAA-MM-DD` (y abre la Pull Request si en *Settings → Actions → General* está activado «Allow GitHub Actions to create and approve pull requests»). No publica nada: tú revisas, fusionas y subes la versión. Se puede lanzar a mano desde la pestaña *Actions*.
+- **Listas** (`lists.yml`): cada lunes baja EasyList y EasyPrivacy y regenera las reglas. Si hay cambios y los tests pasan, sube la rama `listas/AAAA-MM-DD` (y abre la Pull Request si en *Settings → Actions → General* está activado «Allow GitHub Actions to create and approve pull requests»). No publica nada: tú revisas, fusionas y subes la versión. Se puede lanzar a mano desde la pestaña *Actions*.
 - **Release** (`release.yml`): al subir una etiqueta `vX.Y.Z` que coincide con la versión del manifest, pasa los tests, genera el zip y publica la Release con él. Es la Release que lee el aviso de versión nueva. Ejemplo: `git tag v1.9.2 && git push origin v1.9.2`.
 
 ## Pruebas
 
-Las pruebas y las herramientas de `herramientas/` necesitan Node 22.2 o superior (probado con Node 26).
+Las pruebas y las herramientas de `tools/` necesitan Node 22.2 o superior (probado con Node 26).
 
 ```
 node --test "tests/*.test.js"
@@ -285,4 +285,4 @@ node --test "tests/*.test.js"
 
 ## Licencias
 
-Ver [AVISOS-LEGALES.md](AVISOS-LEGALES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el código propio bajo licencia MIT ([LICENSE](LICENSE)).
+Ver [LEGAL-NOTICES.md](LEGAL-NOTICES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el código propio bajo licencia MIT ([LICENSE](LICENSE)).

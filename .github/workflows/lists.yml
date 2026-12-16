@@ -27,7 +27,7 @@ jobs:
           curl -fsSL --retry 3 https://easylist.to/easylist/easyprivacy.txt -o "$RUNNER_TEMP/listas/easyprivacy.txt"
           curl -fsSL --retry 3 https://secure.fanboy.co.nz/fanboy-cookiemonster.txt -o "$RUNNER_TEMP/listas/cookies.txt"
       - name: Regenera las reglas
-        run: node herramientas/convertir-lista.js "$RUNNER_TEMP/listas"
+        run: node tools/convert-lists.js "$RUNNER_TEMP/listas"
       - name: ¿Ha cambiado algo?
         id: cambios
         run: |
@@ -39,7 +39,7 @@ jobs:
         id: resumen
         if: steps.cambios.outputs.hay == 'si'
         run: |
-          node herramientas/resumen-listas.js > "$RUNNER_TEMP/resumen.md"
+          node tools/summarize-lists.js > "$RUNNER_TEMP/resumen.md"
           cat "$RUNNER_TEMP/resumen.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Para si el cambio es demasiado grande
         if: steps.resumen.outputs.grande == 'si'
@@ -52,7 +52,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           rama="listas/$(date -u +%Y-%m-%d)"
-          versiones=$(grep '^Versiones:' extension-bloqueadora/rules/AVISO.txt)
+          versiones=$(grep '^Versiones:' extension/rules/NOTICE.txt)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$rama"
@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "Listas regeneradas con \`herramientas/convertir-lista.js\`. Los tests pasan."
+            echo "Listas regeneradas con \`tools/convert-lists.js\`. Los tests pasan."
             echo
             cat "$RUNNER_TEMP/resumen.md"
             echo

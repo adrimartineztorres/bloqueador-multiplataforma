@@ -62,12 +62,12 @@ test('desde la tienda el filtro no ofrece «Red», que ahí nunca tiene entradas
 });
 
 test('el texto del buscador cabe en el popup', () => {
-  const texto = /id="search" placeholder="([^"]+)"/.exec(leer('extension-bloqueadora', 'popup', 'popup.html'))[1];
+  const texto = /id="search" placeholder="([^"]+)"/.exec(leer('extension', 'popup', 'popup.html'))[1];
   assert.ok(texto.length <= 8, texto);
 });
 
 test('el panel no usa letra de menos de 12 px', () => {
-  for (const [, px] of leer('extension-bloqueadora', 'panel', 'panel.css').matchAll(/font-size:\s*(\d+)px/g)) {
+  for (const [, px] of leer('extension', 'panel', 'panel.css').matchAll(/font-size:\s*(\d+)px/g)) {
     assert.ok(Number(px) >= 12, `${px}px`);
   }
 });
@@ -78,7 +78,7 @@ async function panel(activeElement, consent = true) {
   const session = fakeSession();
   session.data.set('page:7', { host: 'marca.com', blocked: { 'a.com': { n: 2 }, 'b.com': { n: 1 } }, cookies: [], matchedUntil: 0 });
   const nada = { addListener() {} };
-  loadScript('panel/enpagina.js', {
+  loadScript('panel/on-this-page.js', {
     document: { getElementById: (id) => nodes[id], createElement: (tag) => new FakeElement(tag), activeElement },
     setTimeout: () => 1,
     setInterval: () => 1,
@@ -117,7 +117,7 @@ test('la web usa solo colores del sistema y explica el aviso de datos', { skip: 
     assert.ok(color.toLowerCase() === '#fff' || tokens.includes(color.toLowerCase()), color);
   }
   assert.match(html, /Aceptar/);
-  assert.match(html, /privacidad\.html/);
+  assert.match(html, /privacy\.html/);
 });
 
 test('«Retirar permiso» pide confirmación, apaga el consentimiento y borra lo anotado', async () => {

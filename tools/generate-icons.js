@@ -79,6 +79,6 @@ function png(size) {
   ]);
 }
 
-const folder = path.join(__dirname, '..', 'extension-bloqueadora', 'icons');
+const folder = path.join(__dirname, '..', 'extension', 'icons');
 fs.mkdirSync(folder, { recursive: true });
 for (const size of [16, 48, 128]) fs.writeFileSync(path.join(folder, `icon${size}.png`), png(size));

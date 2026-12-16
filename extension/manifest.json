@@ -31,12 +31,12 @@
       {
         "id": "anuncios",
         "enabled": true,
-        "path": "rules/anuncios.json"
+        "path": "rules/ads.json"
       },
       {
         "id": "privacidad",
         "enabled": true,
-        "path": "rules/privacidad.json"
+        "path": "rules/privacy.json"
       }
     ]
   },

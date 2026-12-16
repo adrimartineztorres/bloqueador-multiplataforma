@@ -1,11 +1,11 @@
-// Empaqueta extension-bloqueadora/ en un zip para la Chrome Web Store, sin dependencias.
-// Uso: node herramientas/empaquetar.js [ruta-de-salida.zip]
+// Empaqueta extension/ en un zip para la Chrome Web Store, sin dependencias.
+// Uso: node tools/package.js [ruta-de-salida.zip]
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const SOURCE = path.join(__dirname, '..', 'extension-bloqueadora');
-const DEFAULT_OUTPUT = path.join(__dirname, '..', 'extension-bloqueadora.zip');
+const SOURCE = path.join(__dirname, '..', 'extension');
+const DEFAULT_OUTPUT = path.join(__dirname, '..', 'extension.zip');
 // _metadata/ lo genera Chrome al cargar la extensión y no va en el paquete.
 const EXCLUDED_DIRS = new Set(['_metadata']);
 

@@ -4,7 +4,7 @@ const { loadScript } = require('./helpers');
 const { fakeSession } = require('./fake-session');
 
 function setup(session = fakeSession()) {
-  const { PageLog } = loadScript('pagina.js', { chrome: { storage: { session } } });
+  const { PageLog } = loadScript('page-log.js', { chrome: { storage: { session } } });
   return { PageLog, session };
 }
 

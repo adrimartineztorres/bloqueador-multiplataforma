@@ -145,7 +145,7 @@ function withPageLog({ debug = false, matched = [], rules = {} } = {}) {
     rulesMatchedInfo: matched.filter((info) => info.tabId === tabId && info.timeStamp >= minTimeStamp),
   });
   const fetched = [];
-  const context = loadScript(['pagina.js', 'background.js'], {
+  const context = loadScript(['page-log.js', 'background.js'], {
     chrome: fake.chrome,
     fetch: async (url) => { fetched.push(url); return { json: async () => rules[url] || [] }; },
   });
@@ -194,7 +194,7 @@ test('domainOfRule saca el dominio de requestDomains o de «||host^» y si no, d
   assert.strictEqual(context.domainOfRule(undefined), null);
 });
 
-const RULES = { 'rules/anuncios.json': [
+const RULES = { 'rules/ads.json': [
   { id: 10, condition: { urlFilter: '||ads.example.com^' } },
   { id: 11, condition: { regexFilter: '^https://x\\.com/' } },
 ] };
@@ -353,7 +353,7 @@ test('los avisos de cookies llevan su propia hoja, solo en el marco principal, y
   fake.listeners.installed();
   await tick();
   const script = fake.registered.get('avisos');
-  assert.deepStrictEqual([...script.css], ['cosmetic/avisos.css']);
+  assert.deepStrictEqual([...script.css], ['cosmetic/banners.css']);
   assert.strictEqual(script.allFrames, false);
   assert.strictEqual(script.runAt, 'document_start');
   fake.store.settings = { avisos: false };
@@ -387,7 +387,7 @@ function cosmetic({ settings, sites, banners }) {
   fake.chrome.scripting.insertCSS = async (options) => inserted.push(options);
   loadScript('background.js', {
     chrome: fake.chrome,
-    fetch: async (url) => ({ json: async () => (url.includes('avisos-sitios') ? banners : sites) }),
+    fetch: async (url) => ({ json: async () => (url.includes('banner-sites') ? banners : sites) }),
   });
   const run = async (url) => { fake.listeners.message({ type: 'cosmetic' }, { url, tab: { id: 4 }, frameId: 0 }); await tick(); };
   return { inserted, run };
