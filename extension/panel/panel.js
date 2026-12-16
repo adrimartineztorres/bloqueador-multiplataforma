@@ -45,7 +45,22 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.stats) render(changes.stats.newValue);
   });
-  byId('reset').addEventListener('click', () => chrome.storage.local.set({ stats: null }));
+  const reset = byId('reset');
+  let resetting = false; // Los totales no se recuperan: pide un segundo clic.
+  function askReset(asking) {
+    resetting = asking;
+    reset.textContent = asking ? 'Confirmar puesta a cero' : 'Poner a cero';
+  }
+  reset.addEventListener('click', () => {
+    if (!resetting) {
+      askReset(true);
+      reset.focus(); // No todos los navegadores enfocan el botón al pulsarlo, y sin foco no hay blur.
+      return;
+    }
+    askReset(false);
+    chrome.storage.local.set({ stats: null });
+  });
+  reset.addEventListener('blur', () => askReset(false));
   chrome.storage.local.get('stats').then(({ stats }) => render(stats));
 })();
 

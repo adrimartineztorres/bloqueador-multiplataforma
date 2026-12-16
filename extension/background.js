@@ -243,6 +243,18 @@ const serial = (job) => {
   return next;
 };
 
+// Al recargar la misma página el aviso de carga no trae dirección y no vacía la lista: se vacía aquí,
+// antes de recargar, para no borrar los bloqueos de la carga nueva.
+async function reloadClean(tabId) {
+  try {
+    const record = (await consented()) && (await globalThis.PageLog?.read(tabId));
+    if (record) await globalThis.PageLog.reset(tabId, record.host);
+  } catch (error) {
+    console.warn('Bloqueador:', error);
+  }
+  await chrome.tabs.reload(tabId);
+}
+
 function setPaused(message) {
   return serial(() => changePaused(message));
 }
@@ -256,7 +268,7 @@ async function changePaused({ host: rawHost, paused, tabId }) {
   await chrome.storage.local.set({ paused: paused ? [...others, host] : others });
   await apply();
   // Desde la lista de sitios en pausa puede no haber pestaña que recargar.
-  if (tabId !== undefined) await chrome.tabs.reload(tabId);
+  if (tabId !== undefined) await reloadClean(tabId);
 }
 
 // «Permitir este dominio en este sitio»: una excepción del usuario, no una pausa de todo el sitio.
@@ -274,7 +286,7 @@ async function changeAllowed({ domain: rawDomain, site: rawSite, allowed, tabId 
   if (allowed && others.length >= ALLOW_LIMIT) return;
   await chrome.storage.local.set({ allowed: allowed ? [...others, { domain, site }] : others });
   await apply();
-  if (tabId !== undefined) await chrome.tabs.reload(tabId);
+  if (tabId !== undefined) await reloadClean(tabId);
 }
 
 // Selectores propios de cada sitio: se leen una vez mientras viva el service worker.

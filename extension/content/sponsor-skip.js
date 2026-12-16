@@ -96,8 +96,8 @@
   }
 
   const voteActions = (segment, keep) => [
-    ['👍', () => vote(segment, true, keep), 'Voto positivo'],
-    ['👎', () => vote(segment, false, keep), 'Voto negativo'],
+    ['Positivo', () => vote(segment, true, keep), 'Voto positivo'],
+    ['Negativo', () => vote(segment, false, keep), 'Voto negativo'],
   ];
 
   function jump(segment, video) {
@@ -192,7 +192,7 @@
     // Solo un cambio de vídeo anula el envío; cambiar las categorías no, y el resultado se muestra.
     if (sending !== ticket) return;
     sending = null;
-    status = error || 'Tramo enviado. ¡Gracias!';
+    status = error || 'Tramo enviado. Gracias.';
     // Si se marcó otro tramo mientras se enviaba, se conserva.
     if (!error && draft.start === sent.start && draft.end === sent.end) {
       draft = { start: null, end: null, category: sent.category, confirming: false };

@@ -783,7 +783,7 @@ test('el panel tiene una región de estado que persiste y recibe «Enviando…»
   await tick();
   assert.strictEqual(regions()[0], region);
   assert.ok(region.isConnected);
-  assert.strictEqual(region.textContent, 'Tramo enviado. ¡Gracias!');
+  assert.strictEqual(region.textContent, 'Tramo enviado. Gracias.');
 });
 
 test('los errores y los votos del panel se escriben en su región de estado', async () => {
@@ -794,6 +794,38 @@ test('los errores y los votos del panel se escriben en su región de estado', as
   await view.press('Voto negativo');
   const region = panelOf(view).find((n) => n.attributes.role === 'status');
   assert.strictEqual(region.textContent, 'Voto enviado');
+});
+
+test('los votos se leen como texto, sin emoji, y su nombre accesible contiene lo que se ve', async () => {
+  const view = page();
+  await loaded(view.bar);
+  const check = (place) => {
+    for (const [title, text] of [['Voto positivo', 'Positivo'], ['Voto negativo', 'Negativo']]) {
+      const vote = view.player.button(title);
+      assert.ok(vote, `${title} en ${place}`);
+      assert.strictEqual(vote.textContent, text);
+      assert.strictEqual(vote.title, title);
+      assert.strictEqual(vote.attributes['aria-label'], title);
+      // El control por voz busca el texto visible dentro del nombre accesible.
+      assert.ok(title.toLowerCase().includes(vote.textContent.toLowerCase()));
+    }
+  };
+  view.at(11);
+  check('el aviso');
+  await view.press('Patrocinios');
+  assert.strictEqual(view.player.button('Deshacer'), null, 'abrir el panel cierra el aviso');
+  check('el panel');
+});
+
+test('el panel no puede ser más ancho que el reproductor', async () => {
+  const view = page();
+  await tick();
+  view.at(1);
+  await view.press('Patrocinios');
+  const css = panelOf(view).style.cssText;
+  // 290 px de contenido más 24 de relleno; el tope deja además 12 px libres a cada lado.
+  assert.match(css, /max-width:calc\(100% - 48px\);/);
+  assert.match(css, /(^|;)width:290px;/);
 });
 
 test('el desplegable de categoría tiene nombre accesible', async () => {

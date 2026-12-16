@@ -255,6 +255,7 @@
   };
   const TINT = { network: 'net', video: 'vid', sponsor: 'spo' };
   let log = [];
+  let consent; // Sin permiso no se anota nada: el registro vacío lo dice.
 
   // El registro dura entre sesiones: cada día lleva su encabezado.
   function day(t) {
@@ -290,7 +291,11 @@
       return group && (filter === 'all' || group === filter) && `${detail || ''} ${title} ${text}`.toLowerCase().includes(query);
     });
     if (!shown.length) {
-      line('empty', log.length ? 'Nada coincide con la búsqueda.' : 'Todavía no hay nada anotado.');
+      let reason = 'Nada coincide con la búsqueda.';
+      if (!log.length) {
+        reason = consent === true ? 'Todavía no hay nada anotado.' : 'El registro está apagado. Se activa en la pantalla principal.';
+      }
+      line('empty', reason);
       return;
     }
     let current = '';
@@ -314,13 +319,32 @@
   if (network) network.hidden = Boolean(chrome.declarativeNetRequest && !chrome.declarativeNetRequest.onRuleMatchedDebug);
   byId('search')?.addEventListener('input', render);
   byId('filter')?.addEventListener('change', render);
-  byId('clear').addEventListener('click', () => chrome.storage.local.set({ log: [] }));
+  const clear = byId('clear');
+  let clearing = false; // Borrar no se puede deshacer: pide un segundo clic.
+  function askClear(asking) {
+    clearing = asking;
+    clear.textContent = asking ? 'Confirmar' : 'Borrar';
+    clear.setAttribute('aria-label', asking ? 'Confirmar borrado del registro' : 'Borrar registro');
+  }
+  clear.addEventListener('click', () => {
+    if (!clearing) {
+      askClear(true);
+      clear.focus(); // No todos los navegadores enfocan el botón al pulsarlo, y sin foco no hay blur.
+      return;
+    }
+    askClear(false);
+    chrome.storage.local.set({ log: [] });
+  });
+  clear.addEventListener('blur', () => askClear(false));
   chrome.storage.onChanged.addListener((changes) => {
-    if (!changes.log) return;
-    log = changes.log.newValue || [];
+    if (!changes.log && !changes.consent) return;
+    if (changes.log) log = changes.log.newValue || [];
+    if (changes.consent) consent = changes.consent.newValue;
     render();
   });
-  log = (await chrome.storage.local.get('log')).log || [];
+  const stored = await chrome.storage.local.get(['log', 'consent']);
+  log = stored.log || [];
+  consent = stored.consent;
   render();
 })();
 

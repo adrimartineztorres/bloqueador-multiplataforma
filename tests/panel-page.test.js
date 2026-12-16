@@ -250,3 +250,42 @@ test('lo marcado como oculto no se ve aunque su clase fije «display»', () => {
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'extension', 'panel', 'panel.css'), 'utf8');
   assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
 });
+
+const source = (...parts) => fs.readFileSync(path.join(ROOT, ...parts), 'utf8');
+
+// Cuerpo de la regla cuyo selector es exactamente ese.
+function ruleOf(css, selector) {
+  const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((match) => match[1].trim() === selector);
+  assert.ok(rule, `falta la regla ${selector}`);
+  return rule[2];
+}
+
+// Valor de un color del :root en claro y en oscuro.
+function themes(css, name) {
+  const [light, dark] = css.split('@media (prefers-color-scheme: dark)');
+  return [light, dark].map((part) => part.match(new RegExp(`:root\\s*\\{[^}]*${name}:\\s*([^;]+);`))?.[1]);
+}
+
+test('el popup y el panel se ajustan al ancho del móvil', () => {
+  for (const file of [['popup', 'popup.html'], ['panel', 'panel.html']]) {
+    const head = source(...file).split('</head>')[0];
+    assert.ok(head.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'), file[1]);
+  }
+});
+
+test('el color de los controles es el mismo en el panel y en el popup, en claro y en oscuro', () => {
+  const panel = themes(source('panel', 'panel.css'), '--control');
+  assert.deepStrictEqual(panel, ['#71717a', '#8b8b94']);
+  assert.deepStrictEqual(panel, themes(source('popup', 'popup.css'), '--control'));
+});
+
+test('los botones del panel llevan borde de control y foco visible', () => {
+  const css = source('panel', 'panel.css');
+  for (const selector of ['#reset', '.box li button']) {
+    assert.match(ruleOf(css, selector), /border: 1px solid var\(--control\);/, selector);
+    assert.match(ruleOf(css, `${selector}:focus-visible`), /outline: 2px solid var\(--accent\);/, selector);
+  }
+  assert.match(ruleOf(css, '#reset'), /min-height: 28px;/);
+  // Su texto puede alargarse: el ancho no se fija.
+  assert.doesNotMatch(ruleOf(css, '#reset'), /(^|[\s;])(max-)?width:/);
+});

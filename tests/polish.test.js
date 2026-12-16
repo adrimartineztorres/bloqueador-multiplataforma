@@ -14,25 +14,24 @@ async function popup({ store = {}, declarativeNetRequest, ids = [] } = {}) {
   const listeners = [];
   const focused = [];
   for (const [id, node] of Object.entries(nodes)) node.focus = () => focused.push(id);
+  const local = {
+    get: async () => ({ ...store }),
+    set: async (values) => {
+      Object.assign(store, values);
+      const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { newValue: value }]));
+      listeners.forEach((fn) => fn(changes, 'local'));
+    },
+  };
   loadScript('popup/popup.js', {
     document: { querySelectorAll: () => [], getElementById: (id) => nodes[id] || null, createElement: (tag) => new FakeElement(tag) },
     chrome: {
       declarativeNetRequest,
-      storage: {
-        onChanged: { addListener: (fn) => listeners.push(fn) },
-        local: {
-          get: async () => ({ ...store }),
-          set: async (values) => {
-            Object.assign(store, values);
-            const changes = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { newValue: value }]));
-            listeners.forEach((fn) => fn(changes, 'local'));
-          },
-        },
-      },
+      storage: { onChanged: { addListener: (fn) => listeners.push(fn) }, local },
     },
   });
   await tick();
-  return { nodes, focused };
+  const setStore = async (values) => { await local.set(values); await tick(); };
+  return { nodes, focused, setStore };
 }
 
 const CONSENT = ['consent', 'consent-accept', 'consent-decline', 'consent-off', 'consent-review', 'notice', 'pause'];
@@ -146,4 +145,71 @@ test('de Chartbeat se borra su cookie, no cualquiera que empiece por «compass_�
   const { isTrackingCookie } = loadScript('cookies.js');
   assert.strictEqual(isTrackingCookie('compass_uid'), true);
   assert.strictEqual(isTrackingCookie('compass_heading'), false);
+});
+
+const LOG_IDS = ['log', 'today', 'filter', 'search', 'clear'];
+const clearLabels = ({ clear }) => [clear.textContent, clear.attributes['aria-label']];
+
+test('«Borrar» pide un segundo clic antes de vaciar el registro', async () => {
+  const store = { consent: true, log: [{ t: Date.now(), kind: 'sponsor' }] };
+  const { nodes } = await popup({ store, ids: LOG_IDS });
+  nodes.clear.click();
+  await tick();
+  assert.strictEqual(store.log.length, 1);
+  assert.deepStrictEqual(clearLabels(nodes), ['Confirmar', 'Confirmar borrado del registro']);
+  nodes.clear.click();
+  await tick();
+  assert.strictEqual(store.log.length, 0);
+  assert.strictEqual(nodes.log.textContent.trim(), 'Todavía no hay nada anotado.');
+  assert.deepStrictEqual(clearLabels(nodes), ['Borrar', 'Borrar registro']);
+  store.log = [{ t: Date.now(), kind: 'sponsor' }];
+  nodes.clear.click();
+  await tick();
+  assert.strictEqual(store.log.length, 1, 'tras borrar vuelve a pedir dos clics');
+});
+
+test('«Borrar» se cancela al perder el foco', async () => {
+  const store = { consent: true, log: [{ t: Date.now(), kind: 'sponsor' }] };
+  const { nodes, focused } = await popup({ store, ids: LOG_IDS });
+  nodes.clear.click();
+  assert.deepStrictEqual(focused, ['clear']);
+  nodes.clear.listeners.blur();
+  assert.deepStrictEqual(clearLabels(nodes), ['Borrar', 'Borrar registro']);
+  nodes.clear.click();
+  await tick();
+  assert.strictEqual(store.log.length, 1);
+});
+
+test('el registro vacío dice si está apagado y cambia con el permiso', async () => {
+  const off = 'El registro está apagado. Se activa en la pantalla principal.';
+  for (const consent of [undefined, false]) {
+    const { nodes, setStore } = await popup({ store: { consent }, ids: LOG_IDS });
+    assert.strictEqual(nodes.log.textContent.trim(), off, String(consent));
+    await setStore({ consent: true });
+    assert.strictEqual(nodes.log.textContent.trim(), 'Todavía no hay nada anotado.');
+    await setStore({ consent: false });
+    assert.strictEqual(nodes.log.textContent.trim(), off);
+  }
+});
+
+test('sin permiso, lo ya anotado se sigue viendo y la búsqueda avisa igual', async () => {
+  const store = { consent: false, log: [{ t: Date.now(), kind: 'tw-shown' }] };
+  const { nodes } = await popup({ store, ids: LOG_IDS });
+  assert.match(nodes.log.textContent, /Twitch · Anuncio que no se pudo bloquear/);
+  nodes.search.value = 'nada de esto';
+  nodes.search.listeners.input();
+  assert.strictEqual(nodes.log.textContent.trim(), 'Nada coincide con la búsqueda.');
+});
+
+test('los textos de partida de «Borrar» y «Poner a cero» son los del HTML', () => {
+  assert.match(leer('extension', 'popup', 'popup.html'), /id="clear" aria-label="Borrar registro">Borrar</);
+  assert.match(leer('extension', 'panel', 'panel.html'), /id="reset">Poner a cero</);
+});
+
+test('solo las filas de dominio se cortan con puntos suspensivos', () => {
+  const css = leer('extension', 'popup', 'popup.css');
+  const cut = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector, body]) => selector.includes('li') && /nowrap|ellipsis/.test(body))
+    .map(([, selector]) => selector.trim());
+  assert.deepStrictEqual(cut, ['li.entry.net > span:nth-child(2)']);
 });

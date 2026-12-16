@@ -21,7 +21,7 @@
     node.type = 'button';
     if (title) {
       node.title = title;
-      // Sin nombre accesible, el lector de pantalla leería el símbolo («✕», «👍»).
+      // Sin nombre accesible, el lector de pantalla leería el símbolo («✕»).
       node.setAttribute('aria-label', title);
     }
     node.addEventListener('click', (event) => {
@@ -63,7 +63,8 @@
     const live = element('div');
     live.setAttribute('role', 'status');
     live.setAttribute('aria-live', 'polite');
-    const panel = element('div', `${BOX}bottom:64px;width:290px;max-height:60%;overflow:auto;`);
+    // El tope de ancho evita que en un reproductor muy estrecho se salga por la izquierda.
+    const panel = element('div', `${BOX}bottom:64px;width:290px;max-width:calc(100% - 48px);max-height:60%;overflow:auto;`);
     // El contenido se repinta entero; la región de estado no, para que el lector oiga cada cambio.
     const content = element('div');
     const panelStatus = element('div');

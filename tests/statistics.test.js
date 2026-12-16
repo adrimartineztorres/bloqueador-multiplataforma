@@ -124,17 +124,40 @@ test('el panel pinta los totales y los 10 dominios más bloqueados, en orden', a
   assert.ok(!rows.some((row) => row.startsWith('a.com')));
 });
 
-test('el panel se actualiza solo y «Poner a cero» borra los totales', async () => {
+test('el panel se actualiza solo y «Poner a cero» borra los totales al segundo clic', async () => {
   const store = {};
   const { nodes, change } = panel(store);
   await tick();
   assert.strictEqual(nodes.ads.textContent, '0');
   change(sample);
   assert.strictEqual(nodes.ads.textContent, '3');
+  store.stats = sample;
+  nodes.reset.click();
+  await tick();
+  assert.strictEqual(store.stats, sample);
+  assert.strictEqual(nodes.ads.textContent, '3');
+  assert.strictEqual(nodes.reset.textContent, 'Confirmar puesta a cero');
   nodes.reset.click();
   await tick();
   assert.strictEqual(store.stats, null);
   assert.strictEqual(nodes.ads.textContent, '0');
+  assert.strictEqual(nodes.reset.textContent, 'Poner a cero');
+  store.stats = sample;
+  nodes.reset.click();
+  await tick();
+  assert.strictEqual(store.stats, sample, 'tras borrar vuelve a pedir dos clics');
+});
+
+test('«Poner a cero» se cancela al perder el foco', async () => {
+  const store = { stats: sample };
+  const { nodes } = panel(store);
+  await tick();
+  nodes.reset.click();
+  nodes.reset.listeners.blur();
+  assert.strictEqual(nodes.reset.textContent, 'Poner a cero');
+  nodes.reset.click();
+  await tick();
+  assert.strictEqual(store.stats, sample);
 });
 
 test('instalada desde la tienda, el panel no finge ceros en los bloqueos de red', async () => {

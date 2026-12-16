@@ -395,7 +395,7 @@ li.entry > span:last-child {
   color: var(--soft);
 }
 
-li.entry > span:nth-child(2) {
+li.entry.net > span:nth-child(2) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
