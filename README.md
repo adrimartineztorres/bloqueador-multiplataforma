@@ -130,20 +130,6 @@ node --test "tests/*.test.js"
 - YouTube y Twitch cambian a menudo. Si algo cambia, el código deja pasar la respuesta original y habrá que actualizar claves, selectores o marcadores.
 - Con EasyList y EasyPrivacy dentro, las listas solo se actualizan al regenerarlas (ver más abajo). Se omiten los filtros que Chrome no puede expresar: ventanas emergentes, expresiones regulares, sustituciones y selectores avanzados.
 
-## Antes de publicar en la Chrome Web Store
-
-- Regenerar `extension-bloqueadora.zip` justo antes de subirlo, con `node herramientas/empaquetar.js`. El zip actual puede no coincidir con la carpeta.
-- Los borradores de descripción, justificación de permisos y declaración de privacidad están en `docs/chrome-web-store.md` (carpeta local, no está en el repositorio). Faltan las capturas y publicar la declaración en una dirección pública.
-- Decidir si se mantiene `declarativeNetRequestFeedback`. No solo sirve al registro: también da la cifra **en esta página** (ver «Registro»).
-- Justificar ante la revisión que en Twitch el código del worker de la propia página se copia detrás de la intercepción. No se usa `eval` ni se descarga código de terceros, pero un revisor puede preguntar.
-- Los iconos (escudo con barra) se generan con `node herramientas/generar-iconos.js`.
-
-Firefox no está adaptado: necesitaría `background.scripts`, `browser_specific_settings` y probar los dos módulos.
-
-## Otros pendientes
-
-- Falta probar en un navegador el reproductor de YouTube con lector de pantalla (botón de patrocinios y aviso) y también la ventana del icono.
-
 ## Licencias
 
 Ver [AVISOS-LEGALES.md](AVISOS-LEGALES.md): EasyList/EasyPrivacy (CC BY-SA 3.0), SponsorBlock (CC BY-NC-SA 4.0) y el código propio bajo licencia MIT ([LICENSE](LICENSE)).
