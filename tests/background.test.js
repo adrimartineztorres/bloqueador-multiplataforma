@@ -292,6 +292,80 @@ test('otros cambios de la pestaña no reinician su registro', async () => {
   assert.strictEqual((await PageLog.read(7)).blocked['a.com'].n, 1);
 });
 
+// --- Pausar o permitir vacía la lista de la pestaña antes de recargarla ---
+
+// Pestañas 7 y 8 con bloqueos anotados. Guarda cómo estaba el registro de la pestaña al recargarla.
+async function withReload() {
+  const page = withPageLog();
+  const reloads = [];
+  const writes = [];
+  const warnings = [];
+  page.context.console = { warn: (...args) => warnings.push(args) };
+  page.chrome.tabs.reload = async (tabId) => { reloads.push({ tabId, record: await page.PageLog.read(tabId) }); };
+  for (const [tabId, host] of [[7, 'www.marca.com'], [8, 'otra.com']]) {
+    await page.PageLog.reset(tabId, host);
+    await page.PageLog.addBlocked(tabId, 'ads.example.com');
+    await page.PageLog.addCookie(tabId, '_ga', host);
+  }
+  page.chrome.storage.session.onChanged.addListener((changes) => writes.push(...Object.keys(changes)));
+  const order = async (message) => { page.listeners.message(message, OWN); await tick(); };
+  return { ...page, reloads, writes, warnings, order };
+}
+
+const ALLOW = { type: 'allow', domain: 'ads.example.com', site: 'www.marca.com', allowed: true };
+const PAUSE = { type: 'pause', host: 'www.marca.com', paused: true };
+const RESUME = { ...PAUSE, paused: false };
+
+for (const [name, message] of [['permitir un dominio', ALLOW], ['pausar', PAUSE], ['reanudar', RESUME]]) {
+  test(`al ${name}, la lista de la pestaña ya está vacía y con su sitio cuando se recarga`, async () => {
+    const { store, PageLog, reloads, writes, warnings, order } = await withReload();
+    if (message === RESUME) store.paused = ['www.marca.com'];
+    await order({ ...message, tabId: 7 });
+    assert.strictEqual(reloads.length, 1);
+    const [{ tabId, record }] = reloads;
+    assert.strictEqual(tabId, 7);
+    assert.strictEqual(record.host, 'www.marca.com');
+    assert.deepStrictEqual([Object.keys(record.blocked), record.cookies.length], [[], 0]);
+    // Solo se escribe el registro de esa pestaña: la otra conserva lo suyo.
+    assert.deepStrictEqual(writes, ['page:7']);
+    assert.strictEqual((await PageLog.read(8)).blocked['ads.example.com'].n, 1);
+    assert.deepStrictEqual(warnings, []);
+  });
+
+  test(`al ${name} sin pestaña no se recarga ni se escribe ningún registro`, async () => {
+    const { store, reloads, writes, order } = await withReload();
+    if (message === RESUME) store.paused = ['www.marca.com'];
+    await order(message);
+    assert.ok(store[message.type === 'allow' ? 'allowed' : 'paused']); // La orden sí se ha aplicado.
+    assert.deepStrictEqual([reloads, writes], [[], []]);
+  });
+
+  test(`al ${name} sin haber aceptado el aviso se recarga sin escribir ningún registro`, async () => {
+    const { store, reloads, writes, order } = await withReload();
+    store.consent = false;
+    await order({ ...message, tabId: 7 });
+    assert.deepStrictEqual(reloads.map(({ tabId }) => tabId), [7]);
+    assert.deepStrictEqual(writes, []);
+  });
+
+  test(`al ${name}, si no se puede vaciar la lista se avisa y se recarga igualmente`, async () => {
+    const { PageLog, reloads, warnings, order } = await withReload();
+    PageLog.reset = async () => { throw new Error('sin espacio'); };
+    await order({ ...message, tabId: 7 });
+    assert.deepStrictEqual(reloads.map(({ tabId }) => tabId), [7]);
+    assert.strictEqual(warnings.length, 1);
+    assert.strictEqual(warnings[0][1].message, 'sin espacio');
+  });
+}
+
+test('una pestaña sin registro se recarga sin crearle uno', async () => {
+  const { PageLog, reloads, writes, order } = await withReload();
+  await order({ ...ALLOW, tabId: 9 });
+  assert.deepStrictEqual(reloads, [{ tabId: 9, record: null }]);
+  assert.deepStrictEqual(writes, []);
+  assert.strictEqual(await PageLog.read(9), null);
+});
+
 test('al cerrar la pestaña se borra su registro', async () => {
   const { listeners, PageLog } = withPageLog();
   await PageLog.addBlocked(7, 'a.com');
