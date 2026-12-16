@@ -13,6 +13,12 @@ La extensión está en `extension-bloqueadora/`. Requiere Chrome 118 o superior 
 
 Tras modificar el código, pulsa el botón de recargar en la tarjeta de la extensión y recarga la pestaña.
 
+## Otros navegadores
+
+La misma carpeta funciona en otros navegadores Chromium de ordenador. La 1.11.1 se probó en Windows con Edge 159, Brave 1.101 y Opera 142: carga, bloqueo por reglas, ocultación, borrado de cookies y panel. No se probaron vídeos reales de YouTube o Twitch.
+
+Para cargarla descomprimida, sigue los mismos pasos en `edge://extensions`, `brave://extensions` u `opera://extensions`.
+
 ## Consentimiento de datos
 
 La primera vez, la ventana del icono pregunta. Hasta que pulses «Aceptar» no hay registro ni estadísticas, no se borran cookies y no se consulta SponsorBlock; el bloqueo funciona igual. La política publicada está en `web/privacidad.html`.
