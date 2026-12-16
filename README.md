@@ -2,6 +2,8 @@
 
 [![Tests](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml/badge.svg)](https://github.com/adrimartineztorres/bloqueador-multiplataforma/actions/workflows/tests.yml)
 
+![Demostración: una página con anuncios y un aviso de cookies que desaparecen al activarse el bloqueador.](web/demo.svg)
+
 <details>
 <summary>🇬🇧 English</summary>
 

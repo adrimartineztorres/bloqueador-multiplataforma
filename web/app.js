@@ -4,6 +4,10 @@
   var fmt = function (n) { return Number(n).toLocaleString('es-ES'); };
   var poner = function (id, v) { document.getElementById(id).textContent = v; };
 
+  // La demostración se reproduce una vez: pedirla de nuevo la reinicia.
+  var repetir = document.getElementById('repetir');
+  if (repetir) repetir.addEventListener('click', function () { document.getElementById('demo').src = 'demo.svg?' + Date.now(); });
+
   // Visitas: una por sesión (hit); si ya se contó, solo se lee (get).
   var yaContada = false;
   try { yaContada = sessionStorage.getItem('visita-contada') === '1'; } catch (e) {}

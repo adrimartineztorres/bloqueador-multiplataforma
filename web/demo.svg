@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" width="720" height="380" role="img" aria-labelledby="t">
+<title id="t">Una página con anuncios y un aviso de cookies; al activarse el bloqueador desaparecen y cuenta 3 bloqueados.</title>
+<style>
+  :root { --bg:#fff; --card:#f4f4f5; --text:#18181b; --soft:#52525b; --line:#d4d4d8; --control:#71717a; --fill:#7c3aed; --tint:#fee2e2; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18181b; --card:#27272a; --text:#f4f4f5; --soft:#c4c4cc; --line:#3f3f46; --control:#8b8b94; --tint:#4c1d1d; } }
+  text { font:14px system-ui,sans-serif; fill:var(--text); }
+  .soft { fill:var(--soft); }
+  .frame { fill:var(--bg); stroke:var(--line); }
+  .line { fill:var(--line); }
+  .ad { fill:var(--tint); stroke:var(--control); }
+  .card { fill:var(--card); stroke:var(--line); }
+  .mark { fill:none; stroke:#fff; stroke-width:13; stroke-linecap:round; stroke-linejoin:round; }
+  .count { animation:enter .2s ease 3s both; }
+  .big { font-size:28px; font-weight:700; }
+  /* El dibujo sin animación es el final: protegido y sin anuncios. Se reproduce una vez. */
+  .before, .zero, .one, .two { opacity:0; }
+  .before { animation:leave .2s ease 1.6s both; }
+  .ads { animation:leave .2s ease 2.2s both; }
+  .banner { animation:drop .2s ease 2.8s both; }
+  .after { animation:enter .2s ease 1.6s both; }
+  .zero { animation:show 2.2s step-end; }
+  .one { animation:show .6s step-end 2.2s; }
+  .two { animation:show .6s step-end 2.8s; }
+  .three { animation:enter .2s step-end 3.4s both; }
+  .ads, .banner { opacity:0; }
+  @keyframes enter { from { opacity:0; } to { opacity:1; } }
+  @keyframes leave { from { opacity:1; } to { opacity:0; } }
+  @keyframes drop { from { opacity:1; transform:translateY(0); } to { opacity:0; transform:translateY(24px); } }
+  @keyframes show { from, to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+</style>
+<rect class="frame" x="8" y="8" width="704" height="364" rx="8"/>
+<path class="line" d="M8 68H712V69H8Z"/>
+<rect class="card" x="24" y="24" width="360" height="30" rx="6"/>
+<text class="soft" x="38" y="44">ejemplo.com</text>
+<g transform="translate(532 20) scale(.3)">
+  <g class="before"><path fill="var(--control)" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/><path class="mark" d="M42 62H86"/></g>
+  <g class="after"><path fill="var(--fill)" d="M64 6L116 24V62C116 92 94 112 64 123C34 112 12 92 12 62V24Z"/><path class="mark" d="M40 66L57 83L90 48"/></g>
+</g>
+<text class="before" x="580" y="44">Sin protección</text>
+<text class="after" x="580" y="44">Protegido</text>
+<rect class="line" x="48" y="96" width="300" height="16" rx="4"/>
+<rect class="line" x="48" y="130" width="420" height="8" rx="4"/><rect class="line" x="48" y="150" width="400" height="8" rx="4"/><rect class="line" x="48" y="170" width="430" height="8" rx="4"/><rect class="line" x="48" y="190" width="380" height="8" rx="4"/><rect class="line" x="48" y="210" width="410" height="8" rx="4"/><rect class="line" x="48" y="230" width="300" height="8" rx="4"/><rect class="line" x="48" y="250" width="420" height="8" rx="4"/><rect class="line" x="48" y="270" width="360" height="8" rx="4"/>
+<g class="ads">
+  <rect class="ad" x="500" y="92" width="188" height="92" rx="6"/><text x="567" y="143">Anuncio</text>
+  <rect class="ad" x="500" y="196" width="188" height="92" rx="6"/><text x="567" y="247">Anuncio</text>
+</g>
+<g class="banner">
+  <rect class="card" x="24" y="304" width="672" height="52" rx="8"/>
+  <text x="44" y="335">Aviso de cookies: aceptar para continuar</text>
+  <rect class="frame" x="582" y="316" width="96" height="28" rx="6"/><text x="605" y="335">Aceptar</text>
+</g>
+<g class="count" transform="translate(594 214)">
+  <text class="big zero" text-anchor="middle">0</text><text class="big one" text-anchor="middle">1</text><text class="big two" text-anchor="middle">2</text><text class="big three" text-anchor="middle">3</text>
+  <text class="soft after" y="24" text-anchor="middle">bloqueados</text>
+</g>
+</svg>
