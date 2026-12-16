@@ -4,6 +4,7 @@
   --bg: #fff;
   --text: #18181b;
   --line: #d4d4d8;
+  --control: #71717a;
   --accent: #6d28d9;
 }
 
@@ -12,6 +13,7 @@
     --bg: #18181b;
     --text: #f4f4f5;
     --line: #3f3f46;
+    --control: #8b8b94;
     --accent: #c4b5fd;
   }
 }
@@ -167,6 +169,21 @@ details {
   flex: none;
 }
 
+#reset {
+  min-height: 28px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 summary {
   padding: 6px 0;
   cursor: pointer;
@@ -189,7 +206,7 @@ summary {
 .box li button {
   flex: none;
   padding: 0 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control);
   border-radius: 4px;
   background: transparent;
   color: inherit;

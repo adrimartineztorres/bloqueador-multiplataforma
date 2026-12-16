@@ -85,7 +85,7 @@ test('la búsqueda se combina con el filtro y avisa si no hay coincidencias', as
 });
 
 test('sin anotaciones lo dice', async () => {
-  const { nodes } = await popup(LOG_IDS, {});
+  const { nodes } = await popup(LOG_IDS, { consent: true });
   assert.deepStrictEqual(rows(nodes.log), ['Todavía no hay nada anotado.']);
 });
 
