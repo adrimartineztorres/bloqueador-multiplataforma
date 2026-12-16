@@ -1,4 +1,4 @@
-# Bloqueador Multi-Plataforma
+# Bloqueador Youtube/Twitch
 
 [![Tests](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/actions/workflows/tests.yml/badge.svg)](https://github.com/adrimartineztorres/youtube-twitch-ad-blocker/actions/workflows/tests.yml)
 
