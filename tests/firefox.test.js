@@ -110,11 +110,12 @@ test('Firefox: sin consulta de reglas coincidentes, la petición del panel respo
 });
 
 // Carga el popup solo con el botón de estadísticas.
-async function statsButton(chrome) {
+async function statsButton(chrome, close) {
   const button = new FakeElement('button');
   loadScript('popup/popup.js', {
     document: { querySelectorAll: () => [], getElementById: (id) => (id === 'stats' ? button : null) },
     chrome: { storage: { local: { get: async () => ({}), set: async () => {} } }, ...chrome },
+    close,
   });
   await tick();
   return button;
@@ -128,12 +129,25 @@ test('Firefox de ordenador: «Estadísticas» abre la barra lateral', async () =
 });
 
 test('Android: sin panel ni barra lateral ni ventanas, «Estadísticas» abre una pestaña', async () => {
+  const steps = [];
+  const button = await statsButton({
+    runtime: { getURL: (file) => `moz-extension://uuid/${file}` },
+    tabs: { query: async () => [{ id: 7 }], create: async (options) => steps.push(options.url) },
+  }, () => steps.push('cierra el popup'));
+  button.click();
+  await tick();
+  // Lleva el número de la pestaña de partida y cierra el popup, que en el móvil la tapa entera.
+  assert.deepStrictEqual(steps, ['moz-extension://uuid/panel/panel.html?tab=7', 'cierra el popup']);
+});
+
+test('Android: sin pestaña de partida, «Estadísticas» abre el panel igualmente', async () => {
   const tabs = [];
   const button = await statsButton({
     runtime: { getURL: (file) => `moz-extension://uuid/${file}` },
-    tabs: { create: async (options) => tabs.push(options.url) },
-  });
+    tabs: { query: async () => [], create: async (options) => tabs.push(options.url) },
+  }, () => {});
   button.click();
+  await tick();
   assert.deepStrictEqual(tabs, ['moz-extension://uuid/panel/panel.html']);
 });
 

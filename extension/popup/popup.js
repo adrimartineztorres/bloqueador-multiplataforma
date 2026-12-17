@@ -143,11 +143,18 @@
   if (!button) return;
   // Android no tiene chrome.windows: solo se pide donde hay panel lateral.
   const windowId = chrome.sidePanel ? (await chrome.windows.getCurrent()).id : null;
+  // En Android la pestaña del panel es la activa: se le dice de cuál se viene. Y el popup, que la tapa entera, se cierra.
+  async function openTab() {
+    const [from] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const url = chrome.runtime.getURL('panel/panel.html');
+    await chrome.tabs.create({ url: from ? `${url}?tab=${from.id}` : url });
+    window.close();
+  }
   button.addEventListener('click', () => {
     let opening;
     if (chrome.sidePanel) opening = chrome.sidePanel.open({ windowId });
     else if (chrome.sidebarAction) opening = chrome.sidebarAction.open();
-    else opening = chrome.tabs.create({ url: chrome.runtime.getURL('panel/panel.html') });
+    else opening = openTab();
     Promise.resolve(opening).catch((error) => console.warn('Bloqueador:', error));
   });
 })();
