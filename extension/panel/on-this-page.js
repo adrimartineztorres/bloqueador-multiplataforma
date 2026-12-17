@@ -97,11 +97,19 @@
       .find((button) => button.title === focused)?.focus();
   }
 
+  // Abierto como pestaña (Android), la activa es el propio panel: la dirección dice de cuál se viene.
+  const from = Number(new URLSearchParams(globalThis.location?.search).get('tab')) || null;
+  async function shownTab() {
+    if (from) return chrome.tabs.get(from).catch(() => undefined);
+    const [active] = (await chrome.tabs.query({ active: true, currentWindow: true })) || [];
+    return active;
+  }
+
   // Si se lanzan varios repintados, solo vale el último: una respuesta lenta no pisa a la nueva.
   let latest = 0;
   async function refresh() {
     const mine = ++latest;
-    const [current] = (await chrome.tabs.query({ active: true, currentWindow: true })) || [];
+    const current = await shownTab();
     if (mine !== latest) return;
     tab = current;
     if (!isWeb(tab)) {

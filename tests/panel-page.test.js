@@ -9,7 +9,7 @@ const { fakeSession } = require('./fake-session');
 const IDS = ['allowed-box', 'allowed-title', 'allowed-list', 'page-host', 'page-note', 'page-limit', 'page-lists', 'blocked-title', 'blocked-list', 'cookies-title', 'cookies-list'];
 const WEB = { id: 7, url: 'https://www.marca.com/futbol?x=1' };
 
-function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, allowed = [] } = {}) {
+function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, allowed = [], search = '', origin } = {}) {
   const nodes = Object.fromEntries(IDS.map((id) => [id, new FakeElement(id.endsWith('list') || id === 'page-lists' ? 'ul' : 'div')]));
   const session = fakeSession();
   if (record) session.data.set('page:7', record);
@@ -22,6 +22,7 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, al
   const state = { tab };
   const local = { data: { allowed, consent: true } };
   loadScript('panel/on-this-page.js', {
+    location: { search },
     document: { getElementById: (id) => nodes[id], createElement: (tag) => new FakeElement(tag) },
     setTimeout: (fn, ms) => { timeouts.push({ fn, ms }); return 100 + timeouts.length; },
     setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; },
@@ -30,6 +31,7 @@ function pagePanel({ record, tab = WEB, debug = false, answer = { ok: true }, al
       declarativeNetRequest: debug ? { onRuleMatchedDebug: {} } : {},
       tabs: {
         query: async () => (state.query ? state.query() : (state.tab ? [state.tab] : [])),
+        get: async (id) => { if (origin?.id !== id) throw new Error('No tab with id'); return origin; },
         onActivated: on('activated'), onUpdated: on('updated'),
       },
       storage: {
@@ -76,6 +78,20 @@ test('una pestaña que no es web o no hay pestaña: mensaje y sin listas', async
     assert.strictEqual(nodes['page-lists'].hidden, true);
     assert.strictEqual(nodes['page-host'].textContent, '');
   }
+});
+
+test('abierto como pestaña (Android), muestra la pestaña de partida y no a sí mismo', async () => {
+  const own = { id: 9, url: 'moz-extension://uuid/panel/panel.html?tab=7' };
+  const { nodes } = pagePanel({ tab: own, origin: WEB, search: '?tab=7', record: record({ 'a.com': { n: 2 } }) });
+  await tick();
+  assert.strictEqual(nodes['page-host'].textContent, 'www.marca.com');
+  assert.deepStrictEqual(rowsOf(nodes['blocked-list']), ['a.com ×2']);
+});
+
+test('si la pestaña de partida ya se ha cerrado, pide abrir una página', async () => {
+  const { nodes } = pagePanel({ tab: { id: 9 }, search: '?tab=7' });
+  await tick();
+  assert.strictEqual(nodes['page-note'].textContent, 'Abre una página web para ver qué se bloquea.');
 });
 
 test('una página sin nada bloqueado lo dice, tenga registro vacío o no lo tenga', async () => {
