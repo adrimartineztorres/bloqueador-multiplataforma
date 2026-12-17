@@ -16,7 +16,6 @@ const asset = (name, url = DOWNLOADS + name) => ({ name, browser_download_url: u
 async function loadPage({ counter = { value: 12345 }, assets = [] } = {}) {
   const elements = {
     visitas: { textContent: '…' },
-    descargas: { textContent: '…' },
     version: { textContent: '…' },
     descargar: { href: ORIGINAL },
   };
@@ -42,7 +41,12 @@ test('la web enlaza al zip de Chrome aunque el de Firefox llegue primero', async
   const { elements } = await loadPage({ assets: [asset('extension-firefox.zip'), asset('extension.zip')] });
   assert.equal(elements.descargar.href, `${DOWNLOADS}extension.zip`);
   assert.equal(elements.version.textContent, 'v1.2.3');
-  assert.equal(elements.descargas.textContent, '4');
+});
+
+test('la web no muestra una cifra de descargas, que no es comparable con las visitas', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /id="descargas"/);
+  assert.doesNotMatch(SOURCE, /download_count/);
 });
 
 test('si solo está el zip de Firefox, la web conserva el enlace original', async () => {

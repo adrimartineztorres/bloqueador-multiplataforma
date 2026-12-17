@@ -16,13 +16,10 @@
     })
     .catch(function () { poner('visitas', '—'); });
 
-  // Descargas y versión: API pública de GitHub.
+  // Versión y enlace de descarga: API pública de GitHub.
   fetch('https://api.github.com/repos/' + repo + '/releases')
     .then(function (r) { return r.json(); })
     .then(function (rel) {
-      var total = 0;
-      rel.forEach(function (r) { (r.assets || []).forEach(function (a) { total += a.download_count; }); });
-      poner('descargas', fmt(total));
       if (rel[0]) {
         poner('version', rel[0].tag_name);
         // Cada versión trae también extension-firefox.zip, que no sirve en Chrome: se busca por nombre exacto.
@@ -33,5 +30,5 @@
         }
       }
     })
-    .catch(function () { poner('descargas', '—'); poner('version', '—'); });
+    .catch(function () { poner('version', '—'); });
 })();
